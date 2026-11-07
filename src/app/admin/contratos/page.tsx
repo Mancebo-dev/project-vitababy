@@ -168,9 +168,10 @@ export default async function ContratosPage() {
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-semibold text-slate-900">
-                              {contract.booking?.packages
-                                ?.map((p) => p.name)
-                                .join(" + ") ||
+                              {contract.serviceName ||
+                                contract.booking?.packages
+                                  ?.map((p) => p.name)
+                                  .join(" + ") ||
                                 contract.schedule?.title ||
                                 `Contrato Nº ${contract.id.slice(-6).toUpperCase()}`}
                             </h3>
@@ -199,6 +200,37 @@ export default async function ContratosPage() {
                             Cliente: {client?.name || "Cliente não informado"}
                             {client?.phone && ` (${client.phone})`}
                           </p>
+
+                          {(contract.serviceProfessional ||
+                            contract.serviceDate ||
+                            contract.serviceTime ||
+                            contract.workRegime ||
+                            contract.validityDescription) && (
+                            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+                              {contract.serviceProfessional && (
+                                <span>
+                                  Assessora: {contract.serviceProfessional}
+                                </span>
+                              )}
+                              {(contract.serviceDate ||
+                                contract.serviceTime) && (
+                                <span>
+                                  Atendimento:{" "}
+                                  {[contract.serviceDate, contract.serviceTime]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </span>
+                              )}
+                              {contract.workRegime && (
+                                <span>Regime: {contract.workRegime}</span>
+                              )}
+                              {contract.validityDescription && (
+                                <span>
+                                  Competência: {contract.validityDescription}
+                                </span>
+                              )}
+                            </div>
+                          )}
 
                           <div className="flex flex-wrap gap-x-4 text-xs text-slate-500 mt-1">
                             {contract.totalValue && (
@@ -230,9 +262,9 @@ export default async function ContratosPage() {
                             )}
                             <span>
                               Criado em:{" "}
-                              {new Date(
-                                contract.createdAt,
-                              ).toLocaleDateString()}
+                              {new Date(contract.createdAt).toLocaleDateString(
+                                "pt-BR",
+                              )}
                             </span>
                           </div>
                         </div>
@@ -251,30 +283,31 @@ export default async function ContratosPage() {
                           </a>
                         )}
 
-                        {!contract.signedByClient && (
-                          <EditContractModal
-                            contract={contract}
-                            clients={clients}
-                            professionals={professionals}
-                            defaultDate={
-                              contract.booking?.scheduleSlot?.date
-                                ? new Date(
-                                    contract.booking.scheduleSlot.date,
-                                  ).toLocaleDateString("pt-BR")
-                                : undefined
-                            }
-                            defaultTime={
-                              contract.booking?.scheduleSlot?.startTime ||
-                              undefined
-                            }
-                            defaultProfessional={
-                              contract.booking?.scheduleSlot?.professional
-                                ?.name ||
-                              contract.booking?.professional?.name ||
-                              undefined
-                            }
-                          />
-                        )}
+                        <EditContractModal
+                          contract={contract}
+                          clients={clients}
+                          professionals={professionals}
+                          templates={templates}
+                          pendingBookings={pendingBookings}
+                          clientSchedules={clientSchedules}
+                          defaultDate={
+                            contract.booking?.scheduleSlot?.date
+                              ? new Date(
+                                  contract.booking.scheduleSlot.date,
+                                ).toLocaleDateString("pt-BR")
+                              : undefined
+                          }
+                          defaultTime={
+                            contract.booking?.scheduleSlot?.startTime ||
+                            undefined
+                          }
+                          defaultProfessional={
+                            contract.booking?.scheduleSlot?.professional
+                              ?.name ||
+                            contract.booking?.professional?.name ||
+                            undefined
+                          }
+                        />
 
                         <CopyLinkButton
                           contractId={contract.id}

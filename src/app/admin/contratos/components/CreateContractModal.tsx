@@ -59,7 +59,11 @@ type FormData = z.infer<typeof schema>;
 
 function parseMoneyInput(val?: string): number | null {
   if (!val || !val.trim()) return null;
-  const normalized = val.trim().replace(",", ".");
+  const cleaned = val.replace(/[R$\s]/g, "").trim();
+  if (!cleaned) return null;
+  const normalized = cleaned.includes(",")
+    ? cleaned.replace(/\./g, "").replace(",", ".")
+    : cleaned;
   const parsed = Number.parseFloat(normalized);
   return Number.isNaN(parsed) ? null : parsed;
 }
@@ -513,12 +517,12 @@ export function CreateContractModal({
                       control={form.control}
                       name="serviceDate"
                       render={({ field }) => (
-                        <FormItem>
+                        <FormItem className="min-w-0">
                           <FormLabel>Data do Atendimento</FormLabel>
                           <FormControl>
                             <input
                               type="date"
-                              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="flex h-10 w-full min-w-0 max-w-full appearance-none rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-date-and-time-value]:text-left"
                               {...field}
                             />
                           </FormControl>
@@ -592,7 +596,18 @@ export function CreateContractModal({
                     name="workRegime"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Regime de Atendimento</FormLabel>
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Regime de Atendimento</FormLabel>
+                          {field.value && (
+                            <button
+                              type="button"
+                              onClick={() => field.onChange("")}
+                              className="text-[11px] text-slate-500 hover:text-red-600 hover:underline font-medium"
+                            >
+                              Limpar
+                            </button>
+                          )}
+                        </div>
                         <FormControl>
                           <input
                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

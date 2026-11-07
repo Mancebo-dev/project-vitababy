@@ -40,8 +40,14 @@ const TEMPLATE_VARIABLES = [
   "{{ENDERECO_CLIENTE}}",
   "{{NOME_ASSESSORA}}",
   "{{SERVICO}}",
-  "{{VALOR}}",
   "{{DATA_AGENDAMENTO}}",
+  "{{REGIME}}",
+  "{{ESCALA}}",
+  "{{VALIDADE}}",
+  "{{CLAUSULA_OBJETO}}",
+  "{{VALOR}}",
+  "{{VALOR_MENSAL}}",
+  "{{VALOR_DIARIA}}",
 ];
 
 export function CreateTemplateModal() {
