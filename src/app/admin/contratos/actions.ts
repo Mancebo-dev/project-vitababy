@@ -1,7 +1,30 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { auth } from "@/infrastructure/auth/auth";
 import { prisma } from "@/infrastructure/db/prisma";
+
+async function requireAdminSession() {
+  const headersList = await headers();
+  const session = await auth.api.getSession({ headers: headersList });
+  if (!session?.user) {
+    throw new Error("Acesso não autorizado.");
+  }
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { role: true },
+  });
+  if (user?.role !== "admin") {
+    throw new Error("Apenas administradores podem gerenciar contratos.");
+  }
+  return session;
+}
+
+const IMAGE_CLAUSE_HTML = `
+  <h4>Cláusula de Uso de Imagem</h4>
+  <p>O(A) CONTRATANTE autoriza expressamente o(a) CONTRATADO(A) a utilizar sua imagem, voz e som, bem como de seu bebê, captadas durante a prestação dos serviços, para fins de divulgação em redes sociais, site e materiais promocionais, de forma gratuita e por prazo indeterminado.</p>
+`;
 
 export async function getContractTemplates() {
   return await prisma.contractTemplate.findMany({
@@ -13,6 +36,7 @@ export async function createContractTemplate(data: {
   title: string;
   content: string;
 }) {
+  await requireAdminSession();
   await prisma.contractTemplate.create({
     data,
   });
@@ -23,6 +47,7 @@ export async function updateContractTemplate(
   id: string,
   data: { title: string; content: string },
 ) {
+  await requireAdminSession();
   await prisma.contractTemplate.update({
     where: { id },
     data,
@@ -31,6 +56,7 @@ export async function updateContractTemplate(
 }
 
 export async function deleteContractTemplate(id: string) {
+  await requireAdminSession();
   await prisma.contractTemplate.delete({
     where: { id },
   });
@@ -69,6 +95,140 @@ function formatDateDisplay(rawDate?: string | null): string {
   return trimmed;
 }
 
+function formatCurrencyBRL(val: number): string {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(val);
+}
+
+function interpolateContractVariables(
+  rawContent: string,
+  params: {
+    clientName?: string | null;
+    clientCpf?: string | null;
+    clientAddress?: string | null;
+    serviceName?: string | null;
+    totalValue?: number | null;
+    monthlyValue?: number | null;
+    dailyValue?: number | null;
+    validityMonths?: number | null;
+    validityDescription?: string | null;
+    workRegime?: string | null;
+    serviceDate?: string | null;
+    serviceTime?: string | null;
+    serviceProfessional?: string | null;
+  },
+): string {
+  const cleanValidity = params.validityDescription?.trim() || null;
+  const cleanRegime = params.workRegime?.trim() || null;
+
+  const validityForClause =
+    cleanValidity ||
+    (params.validityMonths
+      ? `${params.validityMonths} meses`
+      : "prazo acordado entre as partes");
+  const regimeForClause = cleanRegime || "regime e dias previamente acordados";
+
+  const clausulaObjeto = `O presente instrumento tem por objeto a prestação de serviços de assessoria materno-infantil pela VITA BABY ASSESSORIA, conforme o plano descrito neste documento. Sendo em ${regimeForClause}, em horários previamente acordados entre ambas as partes, tendo como validade o presente contrato por ${validityForClause}.`;
+
+  const resolvedDate = formatDateDisplay(params.serviceDate);
+  const resolvedTime = params.serviceTime?.trim() || "";
+  const resolvedProf = params.serviceProfessional?.trim() || "";
+
+  let contentWithVars = rawContent
+    .replace(/\{\{NOME_CLIENTE\}\}/g, params.clientName || "")
+    .replace(/\{\{CPF_CLIENTE\}\}/g, params.clientCpf || "")
+    .replace(/\{\{ENDERECO_CLIENTE\}\}/g, params.clientAddress || "")
+    .replace(
+      /\{\{SERVICO\}\}/g,
+      params.serviceName?.trim() || "Assessoria Materno-Infantil",
+    )
+    .replace(
+      /\{\{VALOR\}\}/g,
+      params.totalValue && params.totalValue > 0
+        ? formatCurrencyBRL(params.totalValue)
+        : "",
+    )
+    .replace(
+      /\{\{VALOR_MENSAL\}\}/g,
+      params.monthlyValue && params.monthlyValue > 0
+        ? formatCurrencyBRL(params.monthlyValue)
+        : "",
+    )
+    .replace(
+      /\{\{VALOR_DIARIA\}\}/g,
+      params.dailyValue && params.dailyValue > 0
+        ? formatCurrencyBRL(params.dailyValue)
+        : "",
+    )
+    .replace(/\{\{VALIDADE\}\}/g, validityForClause)
+    .replace(/\{\{REGIME\}\}/g, regimeForClause)
+    .replace(/\{\{CLAUSULA_OBJETO\}\}/g, clausulaObjeto)
+    .replace(/\{\{NOME_ASSESSORA\}\}/g, resolvedProf || "Equipe Vita Baby")
+    .replace(/\{\{ESCALA\}\}/g, cleanRegime || "Conforme escala acordada");
+
+  if (resolvedDate) {
+    contentWithVars = contentWithVars.replace(
+      /\{\{DATA_AGENDAMENTO\}\}/g,
+      resolvedTime ? `${resolvedDate} (${resolvedTime})` : resolvedDate,
+    );
+  } else {
+    contentWithVars = contentWithVars.replace(
+      /\{\{DATA_AGENDAMENTO\}\}/g,
+      "Conforme escala acordada",
+    );
+  }
+
+  return contentWithVars;
+}
+
+function syncRenderedClauseFields(
+  htmlContent: string,
+  params: {
+    workRegimeUpdated: boolean;
+    validityUpdated: boolean;
+    workRegime: string | null;
+    validityMonths: number | null;
+    validityDescription: string | null;
+  },
+): string {
+  if (!params.workRegimeUpdated && !params.validityUpdated) {
+    return htmlContent;
+  }
+
+  const regimeForClause =
+    params.workRegime?.trim() || "regime e dias previamente acordados";
+  const validityForClause =
+    params.validityDescription?.trim() ||
+    (params.validityMonths
+      ? `${params.validityMonths} meses`
+      : "prazo acordado entre as partes");
+
+  let synced = htmlContent.replace(
+    /Sendo em ([^.<]+?), em horários previamente acordados entre ambas as partes, tendo como validade o presente contrato por ([^.<]+?)\./gi,
+    (_match, currentRegime: string, currentValidity: string) => {
+      const nextReg = params.workRegimeUpdated
+        ? regimeForClause
+        : currentRegime;
+      const nextVal = params.validityUpdated
+        ? validityForClause
+        : currentValidity;
+      return `Sendo em ${nextReg}, em horários previamente acordados entre ambas as partes, tendo como validade o presente contrato por ${nextVal}.`;
+    },
+  );
+
+  if (params.workRegimeUpdated) {
+    const escalaLabel = params.workRegime?.trim() || "Conforme escala acordada";
+    synced = synced.replace(
+      /(Escala de Trabalho:\s*<\/strong>\s*|Escala de Trabalho:\*\*\s*)([^<\n]+)/gi,
+      `$1${escalaLabel}`,
+    );
+  }
+
+  return synced;
+}
+
 export async function createContract(data: {
   clientId: string;
   bookingId?: string;
@@ -90,6 +250,8 @@ export async function createContract(data: {
   validityDescription?: string | null;
   workRegime?: string | null;
 }) {
+  await requireAdminSession();
+
   let templateContent = data.customContent?.trim() || "";
 
   if (!templateContent && data.templateId) {
@@ -120,13 +282,6 @@ export async function createContract(data: {
     });
   }
 
-  const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(val);
-  };
-
   const calculatedPrice =
     data.totalValue ??
     (booking
@@ -156,15 +311,6 @@ export async function createContract(data: {
   const cleanValidity = data.validityDescription?.trim() || null;
   const cleanRegime = data.workRegime?.trim() || data.scale?.trim() || null;
 
-  const validityForClause =
-    cleanValidity ||
-    (data.validityMonths
-      ? `${data.validityMonths} meses`
-      : "prazo acordado entre as partes");
-  const regimeForClause = cleanRegime || "regime e dias previamente acordados";
-
-  const clausulaObjeto = `O presente instrumento tem por objeto a prestação de serviços de assessoria materno-infantil pela VITA BABY ASSESSORIA, conforme o plano descrito neste documento. Sendo em ${regimeForClause}, em horários previamente acordados entre ambas as partes, tendo como validade o presente contrato por ${validityForClause}.`;
-
   let resolvedDate = formatDateDisplay(data.serviceDate);
   let resolvedTime = data.serviceTime?.trim() || "";
   let resolvedProf = data.serviceProfessional?.trim() || "";
@@ -187,50 +333,50 @@ export async function createContract(data: {
     }
   }
 
-  let contentWithVars = templateContent
-    .replace(/\{\{NOME_CLIENTE\}\}/g, client.name || "")
-    .replace(/\{\{CPF_CLIENTE\}\}/g, client.cpf || "")
-    .replace(/\{\{ENDERECO_CLIENTE\}\}/g, fullAddress || client.address || "")
-    .replace(
-      /\{\{SERVICO\}\}/g,
-      finalServiceName || "Assessoria Materno-Infantil",
-    )
-    .replace(
-      /\{\{VALOR\}\}/g,
-      calculatedPrice > 0 ? formatCurrency(calculatedPrice) : "",
-    )
-    .replace(
-      /\{\{VALOR_MENSAL\}\}/g,
-      data.monthlyValue ? formatCurrency(data.monthlyValue) : "",
-    )
-    .replace(
-      /\{\{VALOR_DIARIA\}\}/g,
-      data.dailyValue ? formatCurrency(data.dailyValue) : "",
-    )
-    .replace(/\{\{VALIDADE\}\}/g, validityForClause)
-    .replace(/\{\{REGIME\}\}/g, regimeForClause)
-    .replace(/\{\{CLAUSULA_OBJETO\}\}/g, clausulaObjeto)
-    .replace(/\{\{NOME_ASSESSORA\}\}/g, resolvedProf || "Equipe Vita Baby")
-    .replace(/\{\{ESCALA\}\}/g, cleanRegime || "Conforme escala acordada");
+  const finalTotalValue =
+    data.totalValue !== undefined &&
+    data.totalValue !== null &&
+    !Number.isNaN(data.totalValue)
+      ? data.totalValue
+      : calculatedPrice > 0
+        ? calculatedPrice
+        : null;
 
-  if (resolvedDate) {
-    contentWithVars = contentWithVars.replace(
-      /\{\{DATA_AGENDAMENTO\}\}/g,
-      resolvedTime ? `${resolvedDate} (${resolvedTime})` : resolvedDate,
-    );
-  } else {
-    contentWithVars = contentWithVars.replace(
-      /\{\{DATA_AGENDAMENTO\}\}/g,
-      "Conforme escala acordada",
-    );
-  }
+  const finalMonthlyValue =
+    data.monthlyValue !== undefined &&
+    data.monthlyValue !== null &&
+    !Number.isNaN(data.monthlyValue)
+      ? data.monthlyValue
+      : null;
 
-  if (data.addImageClause) {
-    const imageClause = `
-      <h4>Cláusula de Uso de Imagem</h4>
-      <p>O(A) CONTRATANTE autoriza expressamente o(a) CONTRATADO(A) a utilizar sua imagem, voz e som, bem como de seu bebê, captadas durante a prestação dos serviços, para fins de divulgação em redes sociais, site e materiais promocionais, de forma gratuita e por prazo indeterminado.</p>
-    `;
-    contentWithVars += imageClause;
+  const finalDailyValue =
+    data.dailyValue !== undefined &&
+    data.dailyValue !== null &&
+    !Number.isNaN(data.dailyValue)
+      ? data.dailyValue
+      : null;
+
+  let contentWithVars = interpolateContractVariables(templateContent, {
+    clientName: client.name,
+    clientCpf: client.cpf,
+    clientAddress: fullAddress || client.address,
+    serviceName: finalServiceName,
+    totalValue: finalTotalValue,
+    monthlyValue: finalMonthlyValue,
+    dailyValue: finalDailyValue,
+    validityMonths: data.validityMonths,
+    validityDescription: cleanValidity,
+    workRegime: cleanRegime,
+    serviceDate: resolvedDate,
+    serviceTime: resolvedTime,
+    serviceProfessional: resolvedProf,
+  });
+
+  if (
+    data.addImageClause &&
+    !/Cláusula de Uso de Imagem/i.test(contentWithVars)
+  ) {
+    contentWithVars += IMAGE_CLAUSE_HTML;
   }
 
   const finalContent = data.extraNotes?.trim()
@@ -251,26 +397,9 @@ export async function createContract(data: {
       serviceDate: resolvedDate || null,
       serviceTime: resolvedTime || null,
       serviceProfessional: resolvedProf || null,
-      totalValue:
-        data.totalValue !== undefined &&
-        data.totalValue !== null &&
-        !Number.isNaN(data.totalValue)
-          ? data.totalValue
-          : calculatedPrice > 0
-            ? calculatedPrice
-            : null,
-      monthlyValue:
-        data.monthlyValue !== undefined &&
-        data.monthlyValue !== null &&
-        !Number.isNaN(data.monthlyValue)
-          ? data.monthlyValue
-          : null,
-      dailyValue:
-        data.dailyValue !== undefined &&
-        data.dailyValue !== null &&
-        !Number.isNaN(data.dailyValue)
-          ? data.dailyValue
-          : null,
+      totalValue: finalTotalValue,
+      monthlyValue: finalMonthlyValue,
+      dailyValue: finalDailyValue,
       validityMonths: data.validityMonths ?? null,
       validityDescription: cleanValidity,
       workRegime: cleanRegime,
@@ -295,6 +424,7 @@ export async function createContract(data: {
   }
 
   revalidatePath("/admin/contratos");
+  revalidatePath("/portal/contratos");
   return contract;
 }
 
@@ -302,12 +432,18 @@ export async function updateContract(
   id: string,
   data: {
     clientId?: string;
+    bookingId?: string | null;
+    scheduleId?: string | null;
+    templateId?: string;
     content?: string;
     serviceName?: string | null;
     serviceDetails?: string | null;
     serviceDate?: string | null;
     serviceTime?: string | null;
     serviceProfessional?: string | null;
+    scale?: string | null;
+    extraNotes?: string | null;
+    addImageClause?: boolean;
     totalValue?: number | null;
     monthlyValue?: number | null;
     dailyValue?: number | null;
@@ -316,6 +452,8 @@ export async function updateContract(
     workRegime?: string | null;
   },
 ) {
+  await requireAdminSession();
+
   const existing = await prisma.contract.findUnique({
     where: { id },
   });
@@ -324,63 +462,190 @@ export async function updateContract(
     throw new Error("Contrato não encontrado.");
   }
 
-  if (existing.signedByClient) {
-    throw new Error(
-      "Este contrato já foi assinado digitalmente pelo cliente e não pode ser alterado.",
-    );
-  }
-
-  const parseSafeFloat = (val: number | null | undefined) => {
-    if (val === undefined) return undefined;
+  const parseSafeFloat = (
+    val: number | null | undefined,
+    fallback: number | null,
+  ) => {
+    if (val === undefined) return fallback;
     if (val === null || Number.isNaN(val)) return null;
     return val;
   };
 
+  const nextClientId = data.clientId?.trim() || existing.clientId;
+  const client = nextClientId
+    ? await prisma.client.findUnique({ where: { id: nextClientId } })
+    : null;
+
+  let nextBookingId: string | null | undefined;
+  if (data.bookingId !== undefined) {
+    const trimmedBooking = data.bookingId?.trim() || "";
+    if (!trimmedBooking) {
+      nextBookingId = null;
+    } else if (trimmedBooking === existing.bookingId) {
+      nextBookingId = existing.bookingId;
+    } else {
+      const targetBooking = await prisma.booking.findUnique({
+        where: { id: trimmedBooking },
+        include: { contract: true },
+      });
+      nextBookingId =
+        targetBooking &&
+        (!targetBooking.contract || targetBooking.contract.id === id)
+          ? targetBooking.id
+          : existing.bookingId;
+    }
+  } else {
+    nextBookingId = existing.bookingId;
+  }
+
+  const nextScheduleId =
+    data.scheduleId !== undefined
+      ? data.scheduleId?.trim() || null
+      : existing.scheduleId;
+
+  const nextServiceName =
+    data.serviceName !== undefined
+      ? data.serviceName?.trim() || null
+      : existing.serviceName;
+
+  const nextServiceDetails =
+    data.serviceDetails !== undefined
+      ? data.serviceDetails?.trim() || null
+      : existing.serviceDetails;
+
+  const nextServiceDate =
+    data.serviceDate !== undefined
+      ? formatDateDisplay(data.serviceDate) || null
+      : existing.serviceDate;
+
+  const nextServiceTime =
+    data.serviceTime !== undefined
+      ? data.serviceTime?.trim() || null
+      : existing.serviceTime;
+
+  const nextServiceProfessional =
+    data.serviceProfessional !== undefined
+      ? data.serviceProfessional?.trim() || null
+      : existing.serviceProfessional;
+
+  const nextTotalValue = parseSafeFloat(data.totalValue, existing.totalValue);
+  const nextMonthlyValue = parseSafeFloat(
+    data.monthlyValue,
+    existing.monthlyValue,
+  );
+  const nextDailyValue = parseSafeFloat(data.dailyValue, existing.dailyValue);
+
+  const nextValidityMonths =
+    data.validityMonths !== undefined
+      ? data.validityMonths
+      : existing.validityMonths;
+
+  const nextValidityDescription =
+    data.validityDescription !== undefined
+      ? data.validityDescription?.trim() || null
+      : existing.validityDescription;
+
+  const nextWorkRegime =
+    data.workRegime !== undefined
+      ? data.workRegime?.trim() || data.scale?.trim() || null
+      : data.scale?.trim()
+        ? data.scale.trim()
+        : existing.workRegime;
+
+  let baseContent =
+    data.content !== undefined ? data.content : existing.content;
+
+  if (!baseContent.trim() && data.templateId) {
+    const tmpl = await prisma.contractTemplate.findUnique({
+      where: { id: data.templateId },
+    });
+    if (tmpl) {
+      baseContent = tmpl.content;
+    }
+  }
+
+  const fullAddress = client
+    ? [
+        client.street,
+        client.number,
+        client.complement,
+        client.neighborhood,
+        client.city,
+        client.state,
+      ]
+        .filter(Boolean)
+        .join(", ") ||
+      client.address ||
+      ""
+    : "";
+
+  if (/\{\{[A-Z_]+\}\}/.test(baseContent)) {
+    baseContent = interpolateContractVariables(baseContent, {
+      clientName: client?.name,
+      clientCpf: client?.cpf,
+      clientAddress: fullAddress,
+      serviceName: nextServiceName,
+      totalValue: nextTotalValue,
+      monthlyValue: nextMonthlyValue,
+      dailyValue: nextDailyValue,
+      validityMonths: nextValidityMonths,
+      validityDescription: nextValidityDescription,
+      workRegime: nextWorkRegime,
+      serviceDate: nextServiceDate,
+      serviceTime: nextServiceTime,
+      serviceProfessional: nextServiceProfessional,
+    });
+  } else {
+    baseContent = syncRenderedClauseFields(baseContent, {
+      workRegimeUpdated:
+        data.workRegime !== undefined || Boolean(data.scale?.trim()),
+      validityUpdated: data.validityDescription !== undefined,
+      workRegime: nextWorkRegime,
+      validityMonths: nextValidityMonths,
+      validityDescription: nextValidityDescription,
+    });
+  }
+
+  if (data.addImageClause !== undefined) {
+    const hasImageClause = /Cláusula de Uso de Imagem/i.test(baseContent);
+    if (data.addImageClause && !hasImageClause) {
+      baseContent += IMAGE_CLAUSE_HTML;
+    } else if (!data.addImageClause && hasImageClause) {
+      baseContent = baseContent.replace(
+        /<h[234][^>]*>\s*Cláusula de Uso de Imagem\s*<\/h[234]>\s*<p>[\s\S]*?<\/p>/gi,
+        "",
+      );
+    }
+  }
+
+  if (data.extraNotes?.trim()) {
+    baseContent = `${baseContent}<h4>Observações Adicionais</h4><p>${data.extraNotes.trim()}</p>`;
+  }
+
   const updated = await prisma.contract.update({
     where: { id },
     data: {
-      clientId: data.clientId || existing.clientId,
-      content: data.content !== undefined ? data.content : existing.content,
-      serviceName:
-        data.serviceName !== undefined
-          ? data.serviceName?.trim() || null
-          : existing.serviceName,
-      serviceDetails:
-        data.serviceDetails !== undefined
-          ? data.serviceDetails?.trim() || null
-          : existing.serviceDetails,
-      serviceDate:
-        data.serviceDate !== undefined
-          ? formatDateDisplay(data.serviceDate) || null
-          : existing.serviceDate,
-      serviceTime:
-        data.serviceTime !== undefined
-          ? data.serviceTime?.trim() || null
-          : existing.serviceTime,
-      serviceProfessional:
-        data.serviceProfessional !== undefined
-          ? data.serviceProfessional?.trim() || null
-          : existing.serviceProfessional,
-      totalValue: parseSafeFloat(data.totalValue),
-      monthlyValue: parseSafeFloat(data.monthlyValue),
-      dailyValue: parseSafeFloat(data.dailyValue),
-      validityMonths:
-        data.validityMonths !== undefined
-          ? data.validityMonths
-          : existing.validityMonths,
-      validityDescription:
-        data.validityDescription !== undefined
-          ? data.validityDescription?.trim() || null
-          : existing.validityDescription,
-      workRegime:
-        data.workRegime !== undefined
-          ? data.workRegime?.trim() || null
-          : existing.workRegime,
+      clientId: nextClientId,
+      bookingId: nextBookingId,
+      scheduleId: nextScheduleId,
+      content: baseContent,
+      serviceName: nextServiceName,
+      serviceDetails: nextServiceDetails,
+      serviceDate: nextServiceDate,
+      serviceTime: nextServiceTime,
+      serviceProfessional: nextServiceProfessional,
+      totalValue: nextTotalValue,
+      monthlyValue: nextMonthlyValue,
+      dailyValue: nextDailyValue,
+      validityMonths: nextValidityMonths,
+      validityDescription: nextValidityDescription,
+      workRegime: nextWorkRegime,
     },
   });
 
   revalidatePath("/admin/contratos");
   revalidatePath(`/contrato/${id}`);
+  revalidatePath("/portal/contratos");
   if (existing.signToken) {
     revalidatePath(`/assinar/${existing.signToken}`);
   }
@@ -388,6 +653,7 @@ export async function updateContract(
 }
 
 export async function deleteContract(id: string) {
+  await requireAdminSession();
   const existing = await prisma.contract.findUnique({
     where: { id },
   });
@@ -424,6 +690,7 @@ export async function getContracts() {
 }
 
 export async function generateSignLink(contractId: string) {
+  await requireAdminSession();
   const contract = await prisma.contract.findUnique({
     where: { id: contractId },
     select: {

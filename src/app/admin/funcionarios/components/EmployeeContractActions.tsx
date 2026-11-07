@@ -20,12 +20,16 @@ export function EmployeePDFPreviewModal({
   title: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [previewKey, setPreviewKey] = useState<number>(0);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setPreviewKey(Date.now());
+          setOpen(true);
+        }}
         className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-xs min-h-[38px] w-full sm:w-auto cursor-pointer"
       >
         <span>Visualizar PDF</span>
@@ -46,7 +50,8 @@ export function EmployeePDFPreviewModal({
           <div className="flex-1 w-full bg-slate-200/70 overflow-hidden">
             {open && (
               <iframe
-                src={`/contrato-funcionario/${contractId}?preview=1`}
+                key={previewKey}
+                src={`/contrato-funcionario/${contractId}?preview=1&v=${previewKey}`}
                 className="w-full h-full border-0"
                 title={`Contrato ${title}`}
               />

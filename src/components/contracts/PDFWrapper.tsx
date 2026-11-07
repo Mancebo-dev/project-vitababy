@@ -74,6 +74,8 @@ export function PDFWrapper({ data }: { data: ContractData }) {
   const cleanServiceTime = cleanField(data.serviceTime);
   const cleanServiceProfessional = cleanField(data.serviceProfessional);
   const cleanServiceDetails = cleanField(data.serviceDetails);
+  const cleanValidityDescription = cleanField(data.validityDescription);
+  const cleanWorkRegime = cleanField(data.workRegime);
 
   const hasService = Boolean(
     data.serviceName &&
@@ -88,8 +90,8 @@ export function PDFWrapper({ data }: { data: ContractData }) {
         data.serviceValue.trim() !== "") ||
       (data.monthlyValue && data.monthlyValue > 0) ||
       (data.dailyValue && data.dailyValue > 0) ||
-      (data.validityDescription && data.validityDescription.trim() !== "") ||
-      (data.workRegime && data.workRegime.trim() !== ""),
+      cleanValidityDescription !== "" ||
+      cleanWorkRegime !== "",
   );
 
   const formatBRL = (val?: number | null) => {
@@ -365,25 +367,25 @@ export function PDFWrapper({ data }: { data: ContractData }) {
                   )}
 
                   {/* Competência / Validade */}
-                  {data.validityDescription && (
+                  {cleanValidityDescription && (
                     <div className="col-span-2 sm:col-span-3 pt-2 border-t border-[#f0ebe1]">
                       <span className="text-[#a1a1aa] block text-[10px] uppercase font-semibold">
                         Vigência / Competência
                       </span>
                       <span className="text-xs font-medium text-slate-800">
-                        {data.validityDescription}
+                        {cleanValidityDescription}
                       </span>
                     </div>
                   )}
 
                   {/* Regime de Trabalho */}
-                  {data.workRegime && (
+                  {cleanWorkRegime && (
                     <div className="col-span-2 sm:col-span-3 pt-1">
                       <span className="text-[#a1a1aa] block text-[10px] uppercase font-semibold">
                         Regime de Atendimento
                       </span>
                       <span className="text-xs font-medium text-slate-800">
-                        {data.workRegime}
+                        {cleanWorkRegime}
                       </span>
                     </div>
                   )}

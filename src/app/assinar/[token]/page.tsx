@@ -14,6 +14,8 @@ import {
 import { prisma } from "@/infrastructure/db/prisma";
 import { buildWhatsAppLink } from "@/utils/whatsapp";
 
+export const dynamic = "force-dynamic";
+
 export default async function AssinarContratoPage({
   params,
 }: {

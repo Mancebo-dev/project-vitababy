@@ -7,6 +7,8 @@ import {
 import { auth } from "@/infrastructure/auth/auth";
 import { prisma } from "@/infrastructure/db/prisma";
 
+export const dynamic = "force-dynamic";
+
 export default async function ContratoPage({
   params,
   searchParams,
