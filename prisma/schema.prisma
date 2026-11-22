@@ -316,18 +316,25 @@ model ConsultationNote {
 }
 
 model PlannerItem {
-  id          String    @id @default(cuid())
-  title       String
-  description String?   @db.Text
-  type        String // EVENT, REMINDER, NOTE
-  date        DateTime // For the day it occurs
-  startTime   String? // "09:00" - nullable for all-day notes
-  endTime     String? // "10:00" - nullable
-  color       String?
-  notifyAt    DateTime?
-  isCompleted Boolean   @default(false)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  title           String
+  description     String?   @db.Text
+  type            String // EVENT, REMINDER, NOTE
+  status          String    @default("SCHEDULED") // SCHEDULED, CONFIRMED, POSTPONED, COMPLETED, CANCELLED
+  date            DateTime // Data inicial
+  endDate         DateTime? // Data final para eventos multi-dia
+  startTime       String? // "09:00" - nullable for all-day notes
+  endTime         String? // "10:00" - nullable
+  color           String?
+  notifyAt        DateTime?
+  reminderMinutes Int?
+  reminderNote    String?   @db.Text
+  clientName      String?
+  clientPhone     String?
+  professionalId  String?
+  isCompleted     Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@map("planner_item")
 }
