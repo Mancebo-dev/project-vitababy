@@ -12,12 +12,12 @@ export function About() {
       <div className="w-full max-w-[1440px] mx-auto px-[1.5rem] lg:px-[7.5rem] flex-1 flex flex-col justify-end">
         <StaggerContainer className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 xl:gap-16 items-end">
           {/* Image */}
-          <StaggerItem className="relative w-full h-[460px] sm:h-[540px] md:h-[600px] lg:h-[640px] xl:h-[700px] 2xl:h-[750px] mx-auto lg:mx-0 order-2 lg:order-1 flex items-end justify-center lg:justify-start self-end">
+          <StaggerItem className="relative w-full h-[340px] sm:h-[460px] md:h-[540px] lg:h-[640px] xl:h-[700px] mx-auto lg:mx-0 order-2 lg:order-1 flex items-end justify-center lg:justify-start self-end">
             <Image
               src="/assets/rayane-about.png"
               alt="Rayane Castro"
               fill
-              unoptimized
+              sizes="(max-width: 1024px) 100vw, 50vw"
               loading="lazy"
               className="object-contain object-bottom translate-y-[2px]"
             />
@@ -56,7 +56,8 @@ export function About() {
                   src="/assets/5d608b56d555ee4071318aa304738e05c98a74cb.svg"
                   width={16}
                   height={16}
-                  alt="arrow"
+                  alt=""
+                  aria-hidden="true"
                   loading="lazy"
                   className="group-hover:translate-x-1 transition-transform"
                 />

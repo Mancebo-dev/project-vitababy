@@ -8,6 +8,9 @@ import { StaggerContainer } from "@/components/ui/StaggerContainer";
 import { StaggerItem } from "@/components/ui/StaggerItem";
 import { buildWhatsAppLink, VITA_BABY_WHATSAPP } from "@/utils/whatsapp";
 
+const FORM_INPUT_CLASS =
+  "w-full bg-[#fbf9f5] border border-[#e4e2de] rounded-xl px-[1rem] py-[0.75rem] text-[#444840] focus:outline-none focus:border-[#d19a7e] focus:ring-1 focus:ring-[#d19a7e] transition-colors text-base sm:text-[0.9375rem]";
+
 export function Contact() {
   const [state, formAction, pending] = useActionState(submitContactForm, null);
   return (
@@ -91,12 +94,15 @@ export function Contact() {
           <div className="flex flex-col w-full">
             <form action={formAction} className="flex flex-col gap-[1.5rem]">
               {state?.success && (
-                <div className="bg-emerald-50 text-emerald-800 p-4 rounded-lg border border-emerald-200">
+                <output className="block bg-emerald-50 text-emerald-800 p-4 rounded-xl border border-emerald-200">
                   {state.success}
-                </div>
+                </output>
               )}
               {state?.error && (
-                <div className="bg-red-50 text-red-800 p-4 rounded-lg border border-red-200">
+                <div
+                  role="alert"
+                  className="bg-red-50 text-red-800 p-4 rounded-xl border border-red-200"
+                >
                   {state.error}
                 </div>
               )}
@@ -114,7 +120,7 @@ export function Contact() {
                   name="name"
                   required
                   autoComplete="name"
-                  className="w-full bg-[#fbf9f5] border border-[#e4e2de] rounded-[1rem] px-[1rem] py-[0.75rem] outline-none focus:border-[#d19a7e] transition-colors text-[0.9375rem]"
+                  className={FORM_INPUT_CLASS}
                   placeholder="Seu nome"
                 />
               </div>
@@ -133,7 +139,7 @@ export function Contact() {
                     name="email"
                     required
                     autoComplete="email"
-                    className="w-full bg-[#fbf9f5] border border-[#e4e2de] rounded-lg px-[1rem] py-[0.75rem] outline-none focus:border-[#d19a7e] transition-colors text-[0.9375rem]"
+                    className={FORM_INPUT_CLASS}
                     placeholder="Seu e-mail"
                   />
                 </div>
@@ -150,7 +156,7 @@ export function Contact() {
                     name="phone"
                     required
                     autoComplete="tel"
-                    className="w-full bg-[#fbf9f5] border border-[#e4e2de] rounded-lg px-[1rem] py-[0.75rem] outline-none focus:border-[#d19a7e] transition-colors text-[0.9375rem]"
+                    className={FORM_INPUT_CLASS}
                     placeholder="(00) 00000-0000"
                   />
                 </div>
@@ -167,8 +173,8 @@ export function Contact() {
                   type="text"
                   id="service"
                   name="service"
-                  className="w-full bg-[#fbf9f5] border border-[#e4e2de] rounded-lg px-[1rem] py-[0.75rem] outline-none focus:border-[#d19a7e] transition-colors text-[0.9375rem]"
-                  placeholder="Ex: Consultoria de Sono, Amamentação..."
+                  className={FORM_INPUT_CLASS}
+                  placeholder="Ex: Assessoria Materno-Infantil, Banho Humanizado, Laserterapia..."
                 />
               </div>
 
@@ -185,7 +191,7 @@ export function Contact() {
                     name="message"
                     rows={4}
                     required
-                    className="w-full bg-[#fbf9f5] border border-[#e4e2de] rounded-xl px-[1rem] py-[0.75rem] text-[#444840] focus:outline-none focus:border-[#d19a7e] focus:ring-1 focus:ring-[#d19a7e] transition-all resize-none"
+                    className={`${FORM_INPUT_CLASS} transition-all resize-none`}
                     placeholder="Descreva brevemente o que você precisa..."
                   ></textarea>
                 </div>
@@ -207,7 +213,7 @@ export function Contact() {
                       href="/politica-de-privacidade"
                       className="text-[#af4d30] hover:underline font-semibold"
                       target="_blank"
-                      rel="noopener"
+                      rel="noopener noreferrer"
                     >
                       Política de Privacidade
                     </a>

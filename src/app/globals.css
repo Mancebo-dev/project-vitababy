@@ -122,6 +122,10 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html,
+  body {
+    overflow-x: clip;
+  }
   body {
     @apply bg-background text-foreground;
   }
@@ -197,5 +201,15 @@
   .animate-marquee-left:hover,
   .animate-marquee-right:hover {
     animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up,
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none;
+    animation-play-state: paused;
+    will-change: auto;
   }
 }

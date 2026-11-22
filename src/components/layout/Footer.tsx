@@ -34,11 +34,11 @@ const WhatsAppIcon = ({ className }: { className?: string }) => (
 
 export function Footer() {
   return (
-    <footer className="bg-[#f5f3ef] pt-[5rem] pb-[2rem] border-t border-[#e4e2de]">
+    <footer className="bg-[#f5f3ef] pt-14 sm:pt-16 lg:pt-20 pb-8 border-t border-[#e4e2de]">
       <div className="w-full max-w-[1440px] mx-auto px-[1.5rem] lg:px-[7.5rem]">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-[3rem] mb-[4rem]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12 mb-12 lg:mb-16">
           {/* Brand */}
-          <div className="flex flex-col gap-[1rem] lg:col-span-2">
+          <div className="flex flex-col gap-[1rem] sm:col-span-2 lg:col-span-2">
             <Link href="/" className="inline-block">
               <Image
                 src="/assets/logo-vita-baby.png"
@@ -179,7 +179,7 @@ export function Footer() {
                   WhatsApp: (22) 99772-8581
                 </a>
               </li>
-              <li>Email: contato@vitababy.com.br</li>
+              <li className="break-words">Email: contato@vitababy.com.br</li>
             </ul>
             <div className="flex gap-[1rem] mt-[0.5rem]">
               <Link
@@ -205,13 +205,10 @@ export function Footer() {
         </div>
 
         {/* Copyright */}
-        <div className="flex flex-col md:flex-row items-center justify-between border-t border-[#e4e2de] pt-[2rem] gap-[1rem]">
-          <p className="text-[0.875rem] text-[#444840]/70 text-center md:text-left">
+        <div className="flex items-center justify-center border-t border-[#e4e2de] pt-8">
+          <p className="text-[0.875rem] text-[#444840]/70 text-center">
             © {new Date().getFullYear()} Vita Baby Assessoria Materno-Infantil.
             Todos os direitos reservados.
-          </p>
-          <p className="text-[0.75rem] text-[#444840]/50 text-center md:text-right">
-            CNPJ: 00.000.000/0000-00
           </p>
         </div>
       </div>

@@ -121,6 +121,26 @@ function getServiceVisuals(name: string) {
   };
 }
 
+function formatBillingCycleSuffix(cycle?: string | null): string | null {
+  switch (cycle?.toUpperCase().trim()) {
+    case "MONTHLY":
+      return "/ mês";
+    case "QUARTERLY":
+      return "/ trimestre";
+    case "SEMIANNUAL":
+      return "/ semestre";
+    case "YEARLY":
+      return "/ ano";
+    case "ONETIME":
+    case "AVULSO":
+    case undefined:
+    case "":
+      return null;
+    default:
+      return null;
+  }
+}
+
 function formatPriceAndOptions(service: ServiceWithPackages) {
   const pkgs = service.packages || [];
   const count = pkgs.length;
@@ -331,89 +351,92 @@ export function ServicesAndPricing({
               transition={{ duration: 0.35, ease: [0.21, 0.47, 0.32, 0.98] }}
               className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6"
             >
-              {topPlans.map((pkg) => (
-                <div
-                  key={pkg.id}
-                  className={`relative flex flex-col bg-white rounded-2xl p-6 border transition-all ${
-                    pkg.isHighlighted
-                      ? "border-[#af4d30] shadow-md scale-[1.01]"
-                      : "border-[#e4e2de] shadow-xs hover:shadow-md"
-                  }`}
-                >
-                  {pkg.isHighlighted && (
-                    <div className="absolute top-0 right-4 -translate-y-1/2 bg-[#af4d30] text-white text-[10px] font-bold uppercase tracking-wider py-0.5 px-3 rounded-full">
-                      Mais Escolhido
-                    </div>
-                  )}
+              {topPlans.map((pkg) => {
+                const cycleSuffix = formatBillingCycleSuffix(pkg.billingCycle);
 
-                  <div className="mb-4">
-                    <span className="text-[11px] font-semibold text-[#af4d30] block uppercase tracking-wider mb-1">
-                      {pkg.serviceName}
-                    </span>
-                    <h3 className="text-lg font-bold text-[#411f03]">
-                      {pkg.name}
-                    </h3>
-                    <p className="text-xs text-[#7d7a75] mt-1 line-clamp-2">
-                      {pkg.description || `Plano completo de ${pkg.name}`}
-                    </p>
-                  </div>
-
-                  <div className="mb-4">
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-2xl font-bold font-heading text-[#411f03]">
-                        R${" "}
-                        {pkg.price
-                          ? pkg.price.toLocaleString("pt-BR", {
-                              minimumFractionDigits: 2,
-                            })
-                          : "Consulte"}
-                      </span>
-                      {pkg.billingCycle && (
-                        <span className="text-xs text-[#7d7a75]">
-                          / {pkg.billingCycle}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex-1 mb-5">
-                    {pkg.features && (
-                      <ul className="space-y-2">
-                        {pkg.features
-                          .split("\n")
-                          .filter((f) => f.trim())
-                          .slice(0, 3)
-                          .map((feature) => (
-                            <li
-                              key={feature}
-                              className="flex items-start gap-2 text-xs text-[#444840]"
-                            >
-                              <Check className="w-3.5 h-3.5 text-[#af4d30] shrink-0 mt-0.5" />
-                              <span className="line-clamp-1">{feature}</span>
-                            </li>
-                          ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <a
-                    href={buildWhatsAppLink(
-                      VITA_BABY_WHATSAPP,
-                      `Olá! Gostaria de saber mais sobre o plano "${pkg.name}" (${pkg.serviceName}) da Vita Baby.`,
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`w-full py-2.5 rounded-xl font-semibold text-xs md:text-sm transition-colors mt-auto flex items-center justify-center gap-2 min-h-[44px] ${
+                return (
+                  <div
+                    key={pkg.id}
+                    className={`relative flex flex-col bg-white rounded-2xl p-6 border transition-all ${
                       pkg.isHighlighted
-                        ? "bg-[#25D366] text-white hover:bg-[#20b859]"
-                        : "bg-[#f5f3ef] text-[#411f03] hover:bg-[#e4e2de]"
+                        ? "border-[#af4d30] shadow-md scale-[1.01]"
+                        : "border-[#e4e2de] shadow-xs hover:shadow-md"
                     }`}
                   >
-                    <MessageCircle className="w-4 h-4 fill-current shrink-0" />
-                    <span>Contratar no WhatsApp</span>
-                  </a>
-                </div>
-              ))}
+                    {pkg.isHighlighted && (
+                      <div className="absolute top-0 right-4 -translate-y-1/2 bg-[#af4d30] text-white text-[10px] font-bold uppercase tracking-wider py-0.5 px-3 rounded-full">
+                        Mais Escolhido
+                      </div>
+                    )}
+
+                    <div className="mb-4">
+                      <span className="text-[11px] font-semibold text-[#af4d30] block uppercase tracking-wider mb-1">
+                        {pkg.serviceName}
+                      </span>
+                      <h3 className="text-lg font-bold text-[#411f03]">
+                        {pkg.name}
+                      </h3>
+                      <p className="text-xs text-[#7d7a75] mt-1 line-clamp-2">
+                        {pkg.description || `Plano completo de ${pkg.name}`}
+                      </p>
+                    </div>
+
+                    <div className="mb-4">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-2xl font-bold font-heading text-[#411f03]">
+                          {pkg.price
+                            ? `R$ ${pkg.price.toLocaleString("pt-BR", {
+                                minimumFractionDigits: 2,
+                              })}`
+                            : "Consulte"}
+                        </span>
+                        {pkg.price && cycleSuffix && (
+                          <span className="text-xs text-[#7d7a75]">
+                            {cycleSuffix}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex-1 mb-5">
+                      {pkg.features && (
+                        <ul className="space-y-2">
+                          {pkg.features
+                            .split("\n")
+                            .filter((f) => f.trim())
+                            .slice(0, 3)
+                            .map((feature) => (
+                              <li
+                                key={feature}
+                                className="flex items-start gap-2 text-xs text-[#444840]"
+                              >
+                                <Check className="w-3.5 h-3.5 text-[#af4d30] shrink-0 mt-0.5" />
+                                <span className="line-clamp-1">{feature}</span>
+                              </li>
+                            ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <a
+                      href={buildWhatsAppLink(
+                        VITA_BABY_WHATSAPP,
+                        `Olá! Gostaria de saber mais sobre o plano "${pkg.name}" (${pkg.serviceName}) da Vita Baby.`,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`w-full py-2.5 rounded-xl font-semibold text-xs md:text-sm transition-colors mt-auto flex items-center justify-center gap-2 min-h-[44px] ${
+                        pkg.isHighlighted
+                          ? "bg-[#25D366] text-white hover:bg-[#20b859]"
+                          : "bg-[#f5f3ef] text-[#411f03] hover:bg-[#e4e2de]"
+                      }`}
+                    >
+                      <MessageCircle className="w-4 h-4 fill-current shrink-0" />
+                      <span>Contratar no WhatsApp</span>
+                    </a>
+                  </div>
+                );
+              })}
             </motion.div>
           )}
         </AnimatePresence>
@@ -423,11 +446,11 @@ export function ServicesAndPricing({
           <Button
             type="button"
             onClick={() => setIsCatalogOpen(true)}
-            className="w-full sm:w-auto rounded-full px-6 h-11 sm:h-12 bg-white hover:bg-[#fbf9f5] text-[#411f03] border border-[#e4e2de] shadow-xs font-semibold text-xs md:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105"
+            className="w-full sm:w-auto rounded-full h-auto min-h-[48px] py-3 px-5 whitespace-normal text-center bg-white hover:bg-[#fbf9f5] text-[#411f03] border border-[#e4e2de] shadow-xs font-semibold text-xs md:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.02] sm:hover:scale-105"
           >
-            <Package className="w-4 h-4 text-[#af4d30]" />
+            <Package className="w-4 h-4 text-[#af4d30] shrink-0" />
             <span>Ver Catálogo Completo com Todos os Serviços e Planos</span>
-            <ChevronRight className="w-4 h-4 text-[#7d7a75]" />
+            <ChevronRight className="w-4 h-4 text-[#7d7a75] shrink-0" />
           </Button>
         </div>
       </div>
@@ -450,20 +473,25 @@ export function ServicesAndPricing({
 
             {/* Search Input */}
             <div className="relative mt-3">
-              <Search className="w-4 h-4 text-[#7d7a75] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search
+                className="w-4 h-4 text-[#7d7a75] absolute left-3 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Pesquise por serviço (ex: amamentação, laser, pós-parto)..."
-                className="pl-9 bg-white border-[#e4e2de] text-xs md:text-sm h-10 rounded-xl"
+                aria-label="Pesquisar serviços e planos"
+                placeholder="Pesquise por serviço (ex: assessoria, banho humanizado, laserterapia)..."
+                className="pl-9 pr-9 bg-white border-[#e4e2de] text-base md:text-sm h-10 rounded-xl"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
+                  aria-label="Limpar busca"
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -525,65 +553,78 @@ export function ServicesAndPricing({
                 </span>
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredPackages.map((pkg) => (
-                  <div
-                    key={pkg.id}
-                    className="p-4 rounded-xl border border-[#e4e2de] bg-white flex flex-col justify-between"
-                  >
-                    <div>
-                      <span className="text-[10px] font-bold text-[#af4d30] uppercase block">
-                        {pkg.serviceName}
-                      </span>
-                      <h5 className="font-bold text-sm text-[#411f03] mt-0.5">
-                        {pkg.name}
-                      </h5>
-                      <p className="text-xs text-slate-500 mt-1">
-                        {pkg.description || "Atendimento completo e humanizado"}
-                      </p>
+                {filteredPackages.map((pkg) => {
+                  const cycleSuffix = formatBillingCycleSuffix(
+                    pkg.billingCycle,
+                  );
 
-                      {pkg.features && (
-                        <div className="mt-2 space-y-1">
-                          {pkg.features
-                            .split("\n")
-                            .filter((f) => f.trim())
-                            .slice(0, 3)
-                            .map((f) => (
-                              <div
-                                key={f}
-                                className="flex items-center gap-1.5 text-[11px] text-[#444840]"
-                              >
-                                <Check className="w-3 h-3 text-[#af4d30] shrink-0" />
-                                <span className="truncate">{f}</span>
-                              </div>
-                            ))}
-                        </div>
-                      )}
-                    </div>
+                  return (
+                    <div
+                      key={pkg.id}
+                      className="p-4 rounded-xl border border-[#e4e2de] bg-white flex flex-col justify-between"
+                    >
+                      <div>
+                        <span className="text-[10px] font-bold text-[#af4d30] uppercase block">
+                          {pkg.serviceName}
+                        </span>
+                        <h5 className="font-bold text-sm text-[#411f03] mt-0.5">
+                          {pkg.name}
+                        </h5>
+                        <p className="text-xs text-slate-500 mt-1">
+                          {pkg.description ||
+                            "Atendimento completo e humanizado"}
+                        </p>
 
-                    <div className="pt-3 border-t border-[#e4e2de] mt-3 flex items-center justify-between">
-                      <span className="text-sm font-bold text-[#411f03]">
-                        R${" "}
-                        {pkg.price
-                          ? pkg.price.toLocaleString("pt-BR", {
-                              minimumFractionDigits: 2,
-                            })
-                          : "Consulte"}
-                      </span>
-                      <a
-                        href={buildWhatsAppLink(
-                          VITA_BABY_WHATSAPP,
-                          `Olá! Gostaria de contratar o plano "${pkg.name}" (${pkg.serviceName}).`,
+                        {pkg.features && (
+                          <div className="mt-2 space-y-1">
+                            {pkg.features
+                              .split("\n")
+                              .filter((f) => f.trim())
+                              .slice(0, 3)
+                              .map((f) => (
+                                <div
+                                  key={f}
+                                  className="flex items-center gap-1.5 text-[11px] text-[#444840]"
+                                >
+                                  <Check className="w-3 h-3 text-[#af4d30] shrink-0" />
+                                  <span className="truncate">{f}</span>
+                                </div>
+                              ))}
+                          </div>
                         )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#25D366] hover:bg-[#20b859] px-3 py-1.5 rounded-full shadow-xs"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5 fill-current" />
-                        WhatsApp
-                      </a>
+                      </div>
+
+                      <div className="pt-3 border-t border-[#e4e2de] mt-3 flex items-center justify-between gap-2">
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-sm font-bold text-[#411f03]">
+                            {pkg.price
+                              ? `R$ ${pkg.price.toLocaleString("pt-BR", {
+                                  minimumFractionDigits: 2,
+                                })}`
+                              : "Consulte"}
+                          </span>
+                          {pkg.price && cycleSuffix && (
+                            <span className="text-[11px] text-[#7d7a75]">
+                              {cycleSuffix}
+                            </span>
+                          )}
+                        </div>
+                        <a
+                          href={buildWhatsAppLink(
+                            VITA_BABY_WHATSAPP,
+                            `Olá! Gostaria de contratar o plano "${pkg.name}" (${pkg.serviceName}).`,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#25D366] hover:bg-[#20b859] px-3 py-1.5 rounded-full shadow-xs"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5 fill-current" />
+                          WhatsApp
+                        </a>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
