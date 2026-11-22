@@ -82,11 +82,11 @@ export default async function ContratosPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-slate-900">
             Contratos
           </h1>
-          <p className="text-slate-500 mt-2">
+          <p className="text-slate-500 mt-1 text-sm sm:text-base">
             Gerencie os modelos base, emita novos contratos e envie diretamente
             via WhatsApp.
           </p>
@@ -94,9 +94,13 @@ export default async function ContratosPage() {
       </div>
 
       <Tabs defaultValue="emitidos" className="w-full">
-        <TabsList className="mb-6">
-          <TabsTrigger value="emitidos">Contratos Emitidos</TabsTrigger>
-          <TabsTrigger value="modelos">Modelos Base (Templates)</TabsTrigger>
+        <TabsList className="mb-6 w-full max-w-full overflow-x-auto justify-start">
+          <TabsTrigger value="emitidos" className="shrink-0">
+            Contratos Emitidos
+          </TabsTrigger>
+          <TabsTrigger value="modelos" className="shrink-0">
+            Modelos Base (Templates)
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="emitidos" className="space-y-4">
@@ -145,7 +149,7 @@ export default async function ContratosPage() {
                       key={contract.id}
                       className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between hover:bg-slate-50/50 transition-colors gap-4"
                     >
-                      <div className="flex items-start gap-4">
+                      <div className="flex items-start gap-3 sm:gap-4 min-w-0">
                         <div
                           className={`w-10 h-10 flex items-center justify-center rounded-lg shrink-0 mt-1 ${
                             contract.signedByClient && contract.signedByProf
@@ -165,9 +169,9 @@ export default async function ContratosPage() {
                             <FileText className="w-5 h-5" />
                           )}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-semibold text-slate-900">
+                            <h3 className="font-semibold text-slate-900 break-words">
                               {contract.serviceName ||
                                 contract.booking?.packages
                                   ?.map((p) => p.name)
@@ -276,7 +280,7 @@ export default async function ContratosPage() {
                             href={whatsappUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-xs min-h-[38px] w-full sm:w-auto"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-xs min-h-[40px] w-full sm:w-auto"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             WhatsApp

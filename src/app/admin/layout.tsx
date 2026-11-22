@@ -46,8 +46,8 @@ export default async function AdminLayout({
       {/* Mobile Navbar */}
       <MobileNav />
 
-      <main className="flex-1 min-w-0 md:ml-[80px] pt-[4.5rem] md:pt-[2rem] px-[1.5rem] md:px-[2rem] pb-[2rem] transition-all duration-300">
-        {children}
+      <main className="flex-1 min-w-0 md:ml-[76px] lg:ml-[248px] pt-20 md:pt-8 px-4 sm:px-6 lg:px-8 pb-10 transition-all duration-300">
+        <div className="max-w-[1400px] mx-auto w-full min-w-0">{children}</div>
       </main>
     </div>
   );

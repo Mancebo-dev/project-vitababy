@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -64,12 +65,20 @@ export function ClientLoginForm() {
     | undefined;
 
   return (
-    <div className="w-full max-w-[420px] bg-white border border-[#e4e2de] rounded-2xl p-[2rem] shadow-sm">
-      <div className="mb-[2rem] text-center">
-        <h1 className="font-heading font-bold text-[1.75rem] text-[#411f03] mb-[0.25rem]">
+    <div className="w-full max-w-[420px] bg-white border border-[#e4e2de] rounded-2xl p-6 sm:p-8 shadow-sm">
+      <div className="mb-7 text-center">
+        <Image
+          src="/assets/logo-vita-baby.png"
+          alt="Vita Baby Assessoria"
+          width={604}
+          height={151}
+          priority
+          className="h-9 sm:h-11 w-auto mx-auto mb-5 object-contain"
+        />
+        <h1 className="font-heading font-bold text-2xl sm:text-[1.75rem] text-[#411f03] mb-1">
           Área do Cliente
         </h1>
-        <p className="text-[#444840] text-[0.9375rem]">
+        <p className="text-[#444840] text-sm sm:text-[0.9375rem]">
           Acesse seus agendamentos, contratos e histórico
         </p>
       </div>
@@ -180,7 +189,8 @@ export function ClientLoginForm() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-[0.875rem] top-1/2 -translate-y-1/2 text-[#7d7a75] hover:text-[#411f03]"
+              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg text-[#7d7a75] hover:text-[#411f03]"
             >
               {showPassword ? (
                 <EyeOff className="w-4 h-4" />

@@ -55,22 +55,24 @@ export default async function PortalLayout({
       {/* Mobile Navbar */}
       <MobileNav />
 
-      <main className="flex-1 min-w-0 md:ml-[80px] pt-[4.5rem] md:pt-[2rem] px-[1.5rem] md:px-[2rem] pb-[2rem] transition-all duration-300">
-        {isAdmin && (
-          <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-900 text-sm">
-            <span>
-              Você está acessando a Área do Cliente em modo{" "}
-              <strong>Administrador</strong>.
-            </span>
-            <a
-              href="/admin"
-              className="inline-flex items-center justify-center px-3 py-1.5 bg-amber-700 text-white rounded-lg text-xs font-semibold hover:bg-amber-800 transition-colors w-fit"
-            >
-              Voltar ao Painel Admin
-            </a>
-          </div>
-        )}
-        {children}
+      <main className="flex-1 min-w-0 md:ml-[76px] lg:ml-[248px] pt-20 md:pt-8 px-4 sm:px-6 lg:px-8 pb-10 transition-all duration-300">
+        <div className="max-w-[1400px] mx-auto w-full min-w-0">
+          {isAdmin && (
+            <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-900 text-sm">
+              <span>
+                Você está acessando a Área do Cliente em modo{" "}
+                <strong>Administrador</strong>.
+              </span>
+              <a
+                href="/admin"
+                className="inline-flex items-center justify-center px-3 py-1.5 bg-amber-700 text-white rounded-lg text-xs font-semibold hover:bg-amber-800 transition-colors w-fit min-h-[36px]"
+              >
+                Voltar ao Painel Admin
+              </a>
+            </div>
+          )}
+          {children}
+        </div>
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 import { Check, Clock, Layers, Package, Plus, Sparkles } from "lucide-react";
+import type { Metadata } from "next";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { prisma } from "@/infrastructure/db/prisma";
@@ -10,7 +11,9 @@ import {
   EditServiceDialog,
 } from "./components/ServiceModals";
 
-export const metadata = {
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
   title: "Serviços & Planos | Vita Baby Dashboard",
 };
 
@@ -60,8 +63,8 @@ export default async function ServicosPage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 font-heading">
             Serviços & Planos
           </h1>
@@ -70,7 +73,7 @@ export default async function ServicosPage({
             acompanhamento em um só lugar.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <CreateServiceDialog />
           {services.length > 0 && <CreatePackageDialog services={services} />}
         </div>
@@ -126,8 +129,8 @@ export default async function ServicosPage({
                 className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden"
               >
                 {/* Service Header */}
-                <div className="p-6 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <div className="flex items-center gap-3">
+                <div className="p-4 sm:p-6 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
                     <div className="w-10 h-10 bg-[#af4d30]/10 text-[#af4d30] rounded-xl flex items-center justify-center shrink-0">
                       <DynamicIcon
                         name={service.icon}
@@ -135,32 +138,32 @@ export default async function ServicosPage({
                         fallback={<Package className="w-5 h-5" />}
                       />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-lg font-bold text-slate-900">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg font-bold text-slate-900 break-words">
                           {service.name}
                         </h2>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0">
                           {service.packages.length}{" "}
                           {service.packages.length === 1 ? "opção" : "opções"}
                         </span>
                       </div>
                       {service.description && (
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 mt-0.5 break-words">
                           {service.description}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
                     <CreatePackageDialog
                       services={services}
                       defaultServiceId={service.id}
                       trigger={
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#af4d30] hover:text-[#964228] bg-[#af4d30]/10 hover:bg-[#af4d30]/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#af4d30] hover:text-[#964228] bg-[#af4d30]/10 hover:bg-[#af4d30]/20 px-3 py-2 min-h-[38px] rounded-lg transition-colors cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" /> Adicionar Pacote ou
                           Plano
@@ -173,7 +176,7 @@ export default async function ServicosPage({
                 </div>
 
                 {/* Sub-Packages List */}
-                <div className="p-6">
+                <div className="p-4 sm:p-6">
                   {service.packages.length === 0 ? (
                     <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl">
                       <Layers className="w-8 h-8 text-slate-300 mx-auto mb-2" />
@@ -190,7 +193,7 @@ export default async function ServicosPage({
                         trigger={
                           <button
                             type="button"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#af4d30] hover:bg-[#964228] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#af4d30] hover:bg-[#964228] px-3.5 py-2 min-h-[38px] rounded-lg transition-colors cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" /> Criar Primeiro
                             Plano
@@ -211,7 +214,7 @@ export default async function ServicosPage({
                         return (
                           <div
                             key={pkg.id}
-                            className={`rounded-xl border p-5 flex flex-col justify-between transition-all bg-white relative ${
+                            className={`rounded-xl border p-4 sm:p-5 flex flex-col justify-between transition-all bg-white relative min-w-0 ${
                               pkg.isHighlighted
                                 ? "border-[#af4d30] shadow-sm ring-1 ring-[#af4d30]/30"
                                 : "border-slate-200 hover:border-slate-300 shadow-xs"
@@ -326,7 +329,7 @@ export default async function ServicosPage({
               planoPackages.map((pkg) => (
                 <div
                   key={pkg.id}
-                  className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 flex flex-col justify-between"
+                  className="bg-white rounded-2xl shadow-xs border border-slate-200 p-4 sm:p-6 flex flex-col justify-between min-w-0"
                 >
                   <div>
                     <div className="flex justify-between items-start mb-2">
@@ -392,7 +395,7 @@ export default async function ServicosPage({
               avulsoPackages.map((pkg) => (
                 <div
                   key={pkg.id}
-                  className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 flex flex-col justify-between"
+                  className="bg-white rounded-2xl shadow-xs border border-slate-200 p-4 sm:p-6 flex flex-col justify-between min-w-0"
                 >
                   <div>
                     <div className="flex justify-between items-start mb-2">
@@ -446,7 +449,7 @@ export default async function ServicosPage({
             {services.map((service) => (
               <div
                 key={service.id}
-                className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 flex flex-col justify-between"
+                className="bg-white rounded-2xl shadow-xs border border-slate-200 p-4 sm:p-6 flex flex-col justify-between min-w-0"
               >
                 <div>
                   <div className="flex justify-between items-start mb-4">

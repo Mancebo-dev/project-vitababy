@@ -66,6 +66,26 @@ function formatContractType(type?: string | null) {
   }
 }
 
+function formatPaymentMethod(method?: string | null) {
+  switch (method) {
+    case "PIX":
+      return "PIX";
+    case "TRANSFERENCIA":
+    case "TRANSFER":
+      return "Transferência";
+    case "DINHEIRO":
+    case "MONEY":
+      return "Dinheiro";
+    case "BOLETO":
+      return "Boleto";
+    case "CARTAO":
+    case "CREDIT":
+      return "Cartão";
+    default:
+      return method || "PIX";
+  }
+}
+
 function formatBRL(val?: number | null) {
   if (val === null || val === undefined) return "-";
   return new Intl.NumberFormat("pt-BR", {
@@ -108,23 +128,23 @@ export default async function FuncionariosPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-slate-900">
             Funcionários & Prestadores
           </h1>
-          <p className="text-slate-500 mt-1.5 text-sm">
+          <p className="text-slate-500 mt-1 text-sm sm:text-base">
             Gestão geral da equipe interna, prestadores de serviços, folha de
             pagamentos (salário, mensal, semanal, diária) e contratos da Vita
             Baby.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <EmployeeContractModal employees={employees} templates={templates} />
           <EmployeeModal
             trigger={
-              <Button className="bg-slate-900 hover:bg-slate-800 text-white gap-2 min-h-[40px] px-3.5 shadow-xs cursor-pointer">
-                <Plus className="w-4 h-4" />
+              <Button className="bg-slate-900 hover:bg-slate-800 text-white gap-2 min-h-[44px] px-4 shadow-xs cursor-pointer">
+                <Plus className="w-4 h-4 shrink-0" />
                 <span>Novo Funcionário</span>
               </Button>
             }
@@ -134,15 +154,15 @@ export default async function FuncionariosPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
+        <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4 min-w-0">
           <div className="w-11 h-11 rounded-xl bg-[#ae4d30]/10 text-[#ae4d30] flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
               Funcionários Ativos
             </p>
-            <p className="text-2xl font-bold text-slate-900 mt-0.5">
+            <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 break-words">
               {activeEmployees.length}{" "}
               <span className="text-xs font-normal text-slate-400">
                 / {employees.length} cadastrados
@@ -151,29 +171,29 @@ export default async function FuncionariosPage() {
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
+        <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4 min-w-0">
           <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
             <DollarSign className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
               Folha Fixa / Mensal Estimada
             </p>
-            <p className="text-2xl font-bold text-slate-900 mt-0.5">
+            <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 break-words">
               {formatBRL(estimatedMonthlyTotal)}
             </p>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
+        <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4 min-w-0">
           <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
             <FileText className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
               Contratos Emitidos
             </p>
-            <p className="text-2xl font-bold text-slate-900 mt-0.5">
+            <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 break-words">
               {contracts.length}{" "}
               <span className="text-xs font-normal text-slate-400">
                 ({contracts.filter((c) => c.signedByEmployee).length} assinados)
@@ -184,11 +204,11 @@ export default async function FuncionariosPage() {
       </div>
 
       <Tabs defaultValue="funcionarios" className="w-full">
-        <TabsList className="mb-5">
-          <TabsTrigger value="funcionarios">
+        <TabsList className="mb-5 w-full max-w-full overflow-x-auto justify-start">
+          <TabsTrigger value="funcionarios" className="shrink-0">
             Quadro de Funcionários ({employees.length})
           </TabsTrigger>
-          <TabsTrigger value="contratos">
+          <TabsTrigger value="contratos" className="shrink-0">
             Contratos de Funcionários ({contracts.length})
           </TabsTrigger>
         </TabsList>
@@ -214,15 +234,15 @@ export default async function FuncionariosPage() {
                   {employees.map((emp) => (
                     <div key={emp.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-bold text-slate-900 text-sm">
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900 text-sm break-words">
                             {emp.name}
                           </p>
-                          <p className="text-xs font-medium text-[#ae4d30]">
+                          <p className="text-xs font-medium text-[#ae4d30] break-words">
                             {emp.role} · {formatContractType(emp.contractType)}
                           </p>
                           {emp.serviceType && (
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-500 mt-0.5 break-words">
                               {emp.serviceType}
                             </p>
                           )}
@@ -244,32 +264,42 @@ export default async function FuncionariosPage() {
                         </span>
                       </div>
 
-                      <div className="bg-slate-50 p-3 rounded-lg text-xs space-y-1.5 border border-slate-100">
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Remuneração:</span>
-                          <span className="font-bold text-slate-900">
+                      <div className="bg-slate-50 p-3 rounded-lg text-xs space-y-1.5 border border-slate-100 min-w-0">
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500 shrink-0">
+                            Remuneração:
+                          </span>
+                          <span className="font-bold text-slate-900 text-right">
                             {formatBRL(emp.amount)} (
                             {formatBillingCycle(emp.billingCycle)})
                           </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Pagamento:</span>
-                          <span className="font-medium text-slate-800">
-                            {emp.paymentMethod}
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500 shrink-0">
+                            Pagamento:
+                          </span>
+                          <span className="font-medium text-slate-800 text-right">
+                            {formatPaymentMethod(emp.paymentMethod)}
                             {emp.paymentDay ? ` · ${emp.paymentDay}` : ""}
                           </span>
                         </div>
                         {emp.pixKey && (
-                          <div className="flex justify-between">
-                            <span className="text-slate-500">PIX:</span>
-                            <span className="font-mono text-[11px] text-slate-700">
+                          <div className="flex justify-between gap-2">
+                            <span className="text-slate-500 shrink-0">
+                              PIX:
+                            </span>
+                            <span className="font-mono text-[11px] text-slate-700 break-all text-right">
                               {emp.pixKey}
                             </span>
                           </div>
                         )}
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Contato:</span>
-                          <span className="text-slate-800">{emp.phone}</span>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500 shrink-0">
+                            Contato:
+                          </span>
+                          <span className="text-slate-800 text-right">
+                            {emp.phone}
+                          </span>
                         </div>
                       </div>
 
@@ -279,7 +309,7 @@ export default async function FuncionariosPage() {
                           trigger={
                             <button
                               type="button"
-                              className="flex-1 py-2 px-3 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                              className="flex-1 py-2 px-3 min-h-[42px] text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
                             >
                               Editar Dados
                             </button>
@@ -292,7 +322,7 @@ export default async function FuncionariosPage() {
                           trigger={
                             <button
                               type="button"
-                              className="flex-1 py-2 px-3 text-xs font-semibold text-white bg-primary rounded-lg hover:bg-primary/90 inline-flex items-center justify-center gap-1"
+                              className="flex-1 py-2 px-3 min-h-[42px] text-xs font-semibold text-white bg-primary rounded-lg hover:bg-primary/90 inline-flex items-center justify-center gap-1"
                             >
                               <FilePlus2 className="w-3.5 h-3.5" />
                               Gerar Contrato
@@ -371,7 +401,7 @@ export default async function FuncionariosPage() {
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
                               <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-                              {emp.paymentMethod}
+                              {formatPaymentMethod(emp.paymentMethod)}
                             </div>
                             {emp.pixKey && (
                               <p className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[200px]">
@@ -465,7 +495,7 @@ export default async function FuncionariosPage() {
                       key={contract.id}
                       className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between hover:bg-slate-50/50 transition-colors gap-4"
                     >
-                      <div className="flex items-start gap-4">
+                      <div className="flex items-start gap-3 sm:gap-4 min-w-0">
                         <div
                           className={`w-10 h-10 flex items-center justify-center rounded-lg shrink-0 mt-1 ${
                             contract.signedByEmployee &&
@@ -488,9 +518,9 @@ export default async function FuncionariosPage() {
                           )}
                         </div>
 
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-semibold text-slate-900">
+                            <h3 className="font-semibold text-slate-900 break-words">
                               {contract.title}
                             </h3>
                             {contract.signedByEmployee &&
@@ -513,7 +543,7 @@ export default async function FuncionariosPage() {
                             )}
                           </div>
 
-                          <p className="text-xs text-slate-600 mt-1 font-medium">
+                          <p className="text-xs text-slate-600 mt-1 font-medium break-words">
                             Funcionário/Prestador: {emp.name} ({emp.phone}) ·{" "}
                             {formatContractType(contract.contractType)}
                           </p>
@@ -526,7 +556,10 @@ export default async function FuncionariosPage() {
                               </span>
                             )}
                             {contract.paymentMethod && (
-                              <span>Pagamento: {contract.paymentMethod}</span>
+                              <span>
+                                Pagamento:{" "}
+                                {formatPaymentMethod(contract.paymentMethod)}
+                              </span>
                             )}
                             <span>
                               Emitido em:{" "}

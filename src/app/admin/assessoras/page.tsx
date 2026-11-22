@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { prisma } from "@/infrastructure/db/prisma";
 import { ProfessionalModal } from "./components/ProfessionalModal";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Assessoras | Vita Baby Dashboard",
 };
@@ -22,11 +24,11 @@ export default async function AssessorasPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-slate-900">
             Assessoras
           </h1>
-          <p className="text-slate-500 mt-2">
+          <p className="text-slate-500 mt-1 text-sm sm:text-base">
             Gerencie a equipe técnica, especialidades, registros e dados de
             atendimento.
           </p>
@@ -34,10 +36,12 @@ export default async function AssessorasPage() {
 
         <ProfessionalModal
           trigger={
-            <Button className="bg-primary hover:bg-primary/90 text-white gap-2 min-h-[42px] px-3 sm:px-4 shadow-xs">
-              <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
+            <Button className="bg-primary hover:bg-primary/90 text-white gap-2 min-h-[44px] px-4 shadow-xs">
+              <Plus className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Nova Assessora</span>
-              <span className="sm:hidden text-xs">Assessora</span>
+              <span className="sm:hidden text-xs font-semibold">
+                Nova Assessora
+              </span>
             </Button>
           }
         />
@@ -84,11 +88,11 @@ export default async function AssessorasPage() {
                             </div>
                           )}
                         </div>
-                        <div>
-                          <p className="font-semibold text-slate-900 text-sm">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 text-sm break-words">
                             {prof.name}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-slate-500 break-words">
                             {prof.specialty || "Assessora Materno-Infantil"}
                           </p>
                           {prof.crnOrCoren && (
@@ -122,18 +126,18 @@ export default async function AssessorasPage() {
                       </div>
                     )}
 
-                    <div className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg flex items-center justify-between">
-                      <div>
+                    <div className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg flex items-center justify-between gap-2">
+                      <div className="min-w-0">
                         <p className="font-medium text-slate-800">
                           {prof.phone || "Sem telefone"}
                         </p>
                         {prof.email && (
-                          <p className="text-[11px] text-slate-500 truncate max-w-[180px]">
+                          <p className="text-[11px] text-slate-500 break-all">
                             {prof.email}
                           </p>
                         )}
                       </div>
-                      <div className="text-right text-[11px] text-slate-500">
+                      <div className="text-right text-[11px] text-slate-500 shrink-0">
                         <p>{prof._count.scheduleSlots} horários</p>
                         <p>{prof._count.bookings} atendimentos</p>
                       </div>
@@ -145,7 +149,7 @@ export default async function AssessorasPage() {
                         trigger={
                           <button
                             type="button"
-                            className="w-full text-center py-2 px-3 text-xs font-semibold text-primary bg-primary/10 border border-primary/20 rounded-lg hover:bg-primary/20 min-h-[38px] transition-colors"
+                            className="w-full text-center py-2 px-3 text-xs font-semibold text-primary bg-primary/10 border border-primary/20 rounded-lg hover:bg-primary/20 min-h-[44px] transition-colors"
                           >
                             Editar Assessora
                           </button>
