@@ -2,7 +2,7 @@
 
 import { format } from "date-fns";
 import { Edit2, Loader2, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -53,8 +53,8 @@ export function EditEscalaModal({
   const [title, setTitle] = useState(schedule.title || "");
   const [month, setMonth] = useState(schedule.month || "");
 
-  const [shifts, setShifts] = useState<ShiftItem[]>(() => {
-    return schedule.shifts.map((s) => ({
+  const mapScheduleShifts = (items: ScheduleProps["shifts"]): ShiftItem[] =>
+    items.map((s) => ({
       id: s.id,
       dateStr: format(
         new Date(
@@ -68,7 +68,33 @@ export function EditEscalaModal({
       professionalId: s.professional.id || "",
       status: s.status || "SCHEDULED",
     }));
-  });
+
+  const [shifts, setShifts] = useState<ShiftItem[]>(() =>
+    mapScheduleShifts(schedule.shifts),
+  );
+
+  useEffect(() => {
+    if (open) {
+      setTitle(schedule.title || "");
+      setMonth(schedule.month || "");
+      setShifts(
+        schedule.shifts.map((s) => ({
+          id: s.id,
+          dateStr: format(
+            new Date(
+              new Date(s.date).getTime() +
+                new Date(s.date).getTimezoneOffset() * 60000,
+            ),
+            "yyyy-MM-dd",
+          ),
+          startTime: s.startTime || "",
+          endTime: s.endTime || "",
+          professionalId: s.professional.id || "",
+          status: s.status || "SCHEDULED",
+        })),
+      );
+    }
+  }, [open, schedule]);
 
   const handleAddShift = () => {
     setShifts((prev) => [
@@ -163,13 +189,14 @@ export function EditEscalaModal({
                 placeholder="Ex: Escala Trimestral - Família Silva"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <Label>Mês de Competência Inicial *</Label>
               <Input
                 type="month"
                 required
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
+                className="min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left"
               />
             </div>
           </div>
@@ -216,7 +243,7 @@ export function EditEscalaModal({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 flex-1 items-center">
-                      <div className="sm:col-span-3">
+                      <div className="sm:col-span-3 min-w-0">
                         <span className="text-[10px] uppercase font-bold text-slate-400 block sm:hidden mb-0.5">
                           Data
                         </span>
@@ -232,12 +259,12 @@ export function EditEscalaModal({
                               e.target.value,
                             )
                           }
-                          className="h-9 sm:h-8 text-xs"
+                          className="h-9 sm:h-8 text-xs min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left"
                         />
                       </div>
 
-                      <div className="sm:col-span-3 grid grid-cols-2 gap-1.5">
-                        <div>
+                      <div className="sm:col-span-3 grid grid-cols-2 gap-1.5 min-w-0">
+                        <div className="min-w-0">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block sm:hidden mb-0.5">
                             Início
                           </span>
@@ -253,11 +280,11 @@ export function EditEscalaModal({
                                 e.target.value,
                               )
                             }
-                            className="h-9 sm:h-8 text-xs"
+                            className="h-9 sm:h-8 text-xs min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left"
                             title="Horário de Início (opcional)"
                           />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block sm:hidden mb-0.5">
                             Fim
                           </span>
@@ -273,7 +300,7 @@ export function EditEscalaModal({
                                 e.target.value,
                               )
                             }
-                            className="h-9 sm:h-8 text-xs"
+                            className="h-9 sm:h-8 text-xs min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left"
                             title="Horário de Fim (opcional)"
                           />
                         </div>
@@ -322,6 +349,8 @@ export function EditEscalaModal({
                           }
                         >
                           <option value="SCHEDULED">Agendado</option>
+                          <option value="CONFIRMED">Confirmado</option>
+                          <option value="POSTPONED">Adiado</option>
                           <option value="COMPLETED">Concluído</option>
                           <option value="CANCELLED">Cancelado</option>
                         </select>

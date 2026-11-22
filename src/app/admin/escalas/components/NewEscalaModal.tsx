@@ -46,7 +46,11 @@ export function NewEscalaModal({
   const [startMonth, setStartMonth] = useState(() =>
     format(new Date(), "yyyy-MM"),
   );
-  const [durationMonths, setDurationMonths] = useState(3);
+  const [durationInput, setDurationInput] = useState("3");
+  const durationMonths = Math.min(
+    36,
+    Math.max(1, Number.parseInt(durationInput, 10) || 1),
+  );
   const [title, setTitle] = useState("");
 
   // Dias da semana selecionados (default: Seg a Sex)
@@ -97,10 +101,20 @@ export function NewEscalaModal({
   };
 
   // Gerador automático das datas da escala
-  const handleGeneratePreview = () => {
+  const computeShifts = () => {
     if (!startMonth || selectedDays.length === 0) {
       alert("Selecione o mês inicial e ao menos um dia da semana.");
-      return;
+      return null;
+    }
+
+    const parsedDuration = Number.parseInt(durationInput, 10);
+    if (
+      Number.isNaN(parsedDuration) ||
+      parsedDuration < 1 ||
+      parsedDuration > 36
+    ) {
+      alert("Informe uma duração válida entre 1 e 36 meses.");
+      return null;
     }
 
     const [yearStr, monthStr] = startMonth.split("-");
@@ -118,7 +132,7 @@ export function NewEscalaModal({
       professionalId: string;
     }[] = [];
 
-    for (let m = 0; m < durationMonths; m++) {
+    for (let m = 0; m < parsedDuration; m++) {
       const currentMonthDate = addMonths(startDate, m);
       const startOfCurrentMonth = startOfMonth(currentMonthDate);
       const endOfCurrentMonth = endOfMonth(currentMonthDate);
@@ -149,6 +163,16 @@ export function NewEscalaModal({
       }
     }
 
+    return calculated;
+  };
+
+  const handleGeneratePreview = () => {
+    const calculated = computeShifts();
+    if (!calculated) return;
+    if (calculated.length === 0) {
+      alert("Nenhum plantão encontrado para os filtros selecionados.");
+      return;
+    }
     setGeneratedShifts(calculated);
   };
 
@@ -169,11 +193,16 @@ export function NewEscalaModal({
       return;
     }
 
-    const finalShifts = generatedShifts;
+    let finalShifts = generatedShifts;
     if (finalShifts.length === 0) {
-      // Se não gerou prévia explicitamente, gera agora
-      handleGeneratePreview();
-      return;
+      const computed = computeShifts();
+      if (!computed) return;
+      if (computed.length === 0) {
+        alert("Nenhum plantão encontrado para os filtros selecionados.");
+        return;
+      }
+      setGeneratedShifts(computed);
+      finalShifts = computed;
     }
 
     setLoading(true);
@@ -182,7 +211,7 @@ export function NewEscalaModal({
         clients.find((c) => c.id === clientId)?.name || "Cliente";
       const scheduleTitle =
         title ||
-        `Escala ${durationMonths} Meses (${startMonth}) - ${clientName}`;
+        `Escala ${durationMonths} ${durationMonths === 1 ? "Mês" : "Meses"} (${startMonth}) - ${clientName}`;
 
       await createSchedule({
         clientId,
@@ -205,13 +234,18 @@ export function NewEscalaModal({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger>
-        <div className="inline-flex items-center justify-center rounded-md text-sm ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 min-h-[42px] px-3 sm:px-4 py-2 bg-[#af4d30] hover:bg-[#af4d30]/90 text-white font-semibold gap-2 cursor-pointer shadow-xs">
-          <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
-          <span className="hidden sm:inline">Nova Escala Flexível</span>
-          <span className="sm:hidden text-xs">Nova Escala</span>
-        </div>
-      </DialogTrigger>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            className="min-h-[42px] px-3 sm:px-4 py-2 bg-[#af4d30] hover:bg-[#af4d30]/90 text-white font-semibold gap-2 cursor-pointer shadow-xs"
+          >
+            <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
+            <span className="hidden sm:inline">Nova Escala Flexível</span>
+            <span className="sm:hidden text-xs">Nova Escala</span>
+          </Button>
+        }
+      />
       <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl font-bold text-slate-900">
@@ -259,7 +293,7 @@ export function NewEscalaModal({
                 required
                 value={startMonth}
                 onChange={(e) => setStartMonth(e.target.value)}
-                className="w-full px-3 py-2 text-sm border rounded-lg bg-white"
+                className="w-full min-w-0 max-w-full appearance-none px-3 py-2 text-sm border rounded-lg bg-white [&::-webkit-date-and-time-value]:text-left"
               />
             </div>
 
@@ -268,22 +302,36 @@ export function NewEscalaModal({
                 htmlFor="modal-duration"
                 className="block text-xs font-semibold text-slate-700 mb-1"
               >
-                Duração (Meses)
+                Duração (1 a 36 meses)
               </label>
-              <select
+              <input
                 id="modal-duration"
-                value={durationMonths}
-                onChange={(e) =>
-                  setDurationMonths(Number.parseInt(e.target.value, 10))
-                }
-                className="w-full px-3 py-2 text-sm border rounded-lg bg-white"
-              >
-                <option value={1}>1 mês</option>
-                <option value={2}>2 meses</option>
-                <option value={3}>3 meses (Trimestral)</option>
-                <option value={4}>4 meses</option>
-                <option value={6}>6 meses (Semestral)</option>
-              </select>
+                type="number"
+                min={1}
+                max={36}
+                inputMode="numeric"
+                required
+                value={durationInput}
+                onChange={(e) => setDurationInput(e.target.value)}
+                onBlur={() => setDurationInput(String(durationMonths))}
+                className="w-full min-w-0 max-w-full px-3 py-2 text-sm border rounded-lg bg-white"
+              />
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                {[1, 3, 6, 12, 18].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setDurationInput(String(preset))}
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors ${
+                      durationMonths === preset
+                        ? "bg-[#af4d30] text-white border-[#af4d30]"
+                        : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    {preset}m
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="sm:col-span-2">
@@ -418,26 +466,28 @@ export function NewEscalaModal({
 
               {hasSpecificHours && (
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mt-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-xs text-slate-500 min-w-10">
                       Início:
                     </span>
                     <input
                       type="time"
+                      aria-label="Horário de início"
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full sm:w-auto px-2 py-1 text-xs sm:text-sm border rounded bg-white"
+                      className="w-full min-w-0 max-w-full sm:w-auto px-2 py-1 text-xs sm:text-sm border rounded bg-white appearance-none [&::-webkit-date-and-time-value]:text-left"
                     />
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-xs text-slate-500 min-w-10">
                       Fim:
                     </span>
                     <input
                       type="time"
+                      aria-label="Horário de término"
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full sm:w-auto px-2 py-1 text-xs sm:text-sm border rounded bg-white"
+                      className="w-full min-w-0 max-w-full sm:w-auto px-2 py-1 text-xs sm:text-sm border rounded bg-white appearance-none [&::-webkit-date-and-time-value]:text-left"
                     />
                   </div>
                 </div>
@@ -536,8 +586,10 @@ export function NewEscalaModal({
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Salvando...
                 </>
+              ) : generatedShifts.length > 0 ? (
+                `Criar Escala (${generatedShifts.length})`
               ) : (
-                `Criar Escala (${generatedShifts.length || "Calcular"})`
+                "Criar Escala"
               )}
             </Button>
           </div>

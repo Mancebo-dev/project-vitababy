@@ -1,7 +1,31 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { auth } from "@/infrastructure/auth/auth";
 import { prisma } from "@/infrastructure/db/prisma";
+
+async function requireAdminSession() {
+  const headersList = await headers();
+  const session = await auth.api.getSession({ headers: headersList });
+  if (!session?.user) {
+    throw new Error("Acesso não autorizado.");
+  }
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { role: true },
+  });
+  if (user?.role !== "admin") {
+    throw new Error("Apenas administradores podem gerenciar escalas.");
+  }
+  return session;
+}
+
+function revalidateEscalaPaths() {
+  revalidatePath("/admin/escalas");
+  revalidatePath("/admin/agenda");
+  revalidatePath("/admin");
+}
 
 export async function getClients() {
   try {
@@ -57,6 +81,8 @@ export async function createSchedule(data: {
     professionalId: string;
   }[];
 }) {
+  await requireAdminSession();
+
   await prisma.clientSchedule.create({
     data: {
       clientId: data.clientId,
@@ -72,8 +98,7 @@ export async function createSchedule(data: {
       },
     },
   });
-  revalidatePath("/admin/escalas");
-  revalidatePath("/admin/agenda");
+  revalidateEscalaPaths();
 }
 
 export async function updateSchedule(data: {
@@ -90,6 +115,8 @@ export async function updateSchedule(data: {
     status?: string;
   }[];
 }) {
+  await requireAdminSession();
+
   await prisma.$transaction(async (tx) => {
     await tx.clientSchedule.update({
       where: { id: data.id },
@@ -116,27 +143,26 @@ export async function updateSchedule(data: {
     });
   });
 
-  revalidatePath("/admin/escalas");
-  revalidatePath("/admin/agenda");
+  revalidateEscalaPaths();
 }
 
 export async function deleteSchedule(id: string) {
+  await requireAdminSession();
   await prisma.clientSchedule.delete({ where: { id } });
-  revalidatePath("/admin/escalas");
-  revalidatePath("/admin/agenda");
+  revalidateEscalaPaths();
 }
 
 export async function deleteShift(id: string) {
+  await requireAdminSession();
   await prisma.clientScheduleShift.delete({ where: { id } });
-  revalidatePath("/admin/escalas");
-  revalidatePath("/admin/agenda");
+  revalidateEscalaPaths();
 }
 
 export async function updateShiftStatus(id: string, status: string) {
+  await requireAdminSession();
   await prisma.clientScheduleShift.update({
     where: { id },
     data: { status },
   });
-  revalidatePath("/admin/escalas");
-  revalidatePath("/admin/agenda");
+  revalidateEscalaPaths();
 }

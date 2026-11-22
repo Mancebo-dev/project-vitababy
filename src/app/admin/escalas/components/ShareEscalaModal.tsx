@@ -30,6 +30,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { buildWhatsAppLink } from "@/utils/whatsapp";
+
+const SHIFT_STATUS_LABELS: Record<string, string> = {
+  SCHEDULED: "Agendado",
+  CONFIRMED: "Confirmado",
+  POSTPONED: "Adiado",
+  COMPLETED: "Concluído",
+  CANCELLED: "Cancelado",
+};
 
 type ScheduleProps = {
   id: string;
@@ -137,7 +146,7 @@ export function ShareEscalaModal({ schedule }: { schedule: ScheduleProps }) {
         diaSemanaCapitalized,
         horarioStr,
         s.professional.name,
-        s.status === "SCHEDULED" ? "Agendado" : s.status,
+        SHIFT_STATUS_LABELS[s.status] || s.status,
       ];
     });
 
@@ -167,17 +176,8 @@ export function ShareEscalaModal({ schedule }: { schedule: ScheduleProps }) {
 
   // WhatsApp helper
   const openWhatsApp = (phone: string | null | undefined, text: string) => {
-    const cleanPhone = phone ? phone.replace(/\D/g, "") : "";
-    let url = "";
-    if (cleanPhone) {
-      const finalPhone = cleanPhone.startsWith("55")
-        ? cleanPhone
-        : `55${cleanPhone}`;
-      url = `https://wa.me/${finalPhone}?text=${encodeURIComponent(text)}`;
-    } else {
-      url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    }
-    window.open(url, "_blank");
+    const url = buildWhatsAppLink(phone, text);
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const getShiftTextLine = (s: (typeof schedule.shifts)[0]) => {
@@ -191,11 +191,17 @@ export function ShareEscalaModal({ schedule }: { schedule: ScheduleProps }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger>
-        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-xs cursor-pointer">
-          <Share2 className="w-3.5 h-3.5" /> Compartilhar / Enviar
-        </div>
-      </DialogTrigger>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            size="sm"
+            className="gap-1.5 px-3 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs"
+          >
+            <Share2 className="w-3.5 h-3.5" /> WhatsApp / PDF
+          </Button>
+        }
+      />
       <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-[550px] max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-slate-900 font-heading">
@@ -350,11 +356,11 @@ export function ShareEscalaModal({ schedule }: { schedule: ScheduleProps }) {
           </div>
 
           {/* 4. Enviar para a Cliente */}
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <User className="w-4 h-4 text-slate-400" />
-              <div>
-                <p className="text-xs font-bold text-slate-800">
+          <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <User className="w-4 h-4 text-slate-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-800 truncate">
                   Enviar para a Cliente ({schedule.client.name})
                 </p>
                 <p className="text-[11px] text-slate-500">
@@ -368,7 +374,7 @@ export function ShareEscalaModal({ schedule }: { schedule: ScheduleProps }) {
               type="button"
               variant="outline"
               size="sm"
-              className="text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 text-xs gap-1.5"
+              className="text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 text-xs gap-1.5 w-full sm:w-auto shrink-0"
               onClick={() => {
                 const msg =
                   `*Olá ${schedule.client.name}!* Segue sua escala de atendimento Vita Baby: 🌸\n\n` +

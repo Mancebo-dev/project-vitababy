@@ -11,13 +11,21 @@ import {
   subWeeks,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  MessageCircle,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { buildWhatsAppLink } from "@/utils/whatsapp";
 import { createScheduleSlot, deleteScheduleSlot } from "../actions";
+import { normalizeCalendarDate } from "./MonthGrid";
 
 type ScheduleSlot = {
   id: string;
@@ -159,11 +167,46 @@ export function ScheduleManager({
     };
   };
 
+  const handleShareAvailableSlots = () => {
+    const availableSlots = initialSlots
+      .filter((s) => !s.isBooked)
+      .sort((a, b) => {
+        const da = normalizeCalendarDate(a.date).getTime();
+        const db = normalizeCalendarDate(b.date).getTime();
+        if (da !== db) return da - db;
+        return (a.startTime || "00:00").localeCompare(b.startTime || "00:00");
+      });
+
+    if (availableSlots.length === 0) {
+      alert("Nenhum horário disponível cadastrado no momento.");
+      return;
+    }
+
+    const lines = [
+      "*Horários Disponíveis — Vita Baby* 🌸",
+      "",
+      ...availableSlots.map((slot) => {
+        const d = normalizeCalendarDate(slot.date);
+        const prof = professionals.find((p) => p.id === slot.professionalId);
+        const dateText = format(d, "dd/MM (EEEE)", { locale: ptBR });
+        const timeText = slot.startTime
+          ? `${slot.startTime}${slot.endTime ? ` às ${slot.endTime}` : ""}`
+          : "Horário flexível";
+        return `• *${dateText}*: ${timeText}${prof ? ` — ${prof.name}` : ""}`;
+      }),
+      "",
+      "Me avise qual horário prefere para reservarmos!",
+    ];
+
+    const url = buildWhatsAppLink(null, lines.join("\n"));
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   return (
-    <div className="flex flex-col xl:flex-row gap-8 w-full h-full min-h-0 min-w-0">
+    <div className="flex flex-col xl:flex-row gap-6 xl:gap-8 w-full h-full min-h-0 min-w-0">
       {/* Sidebar Controls */}
-      <div className="xl:w-[320px] flex-shrink-0 space-y-6 overflow-y-auto custom-scrollbar pr-2">
-        <div className="bg-white p-4 rounded-3xl shadow-sm">
+      <div className="xl:w-[320px] flex-shrink-0 space-y-6 overflow-y-auto custom-scrollbar xl:pr-2">
+        <div className="bg-white p-3 sm:p-4 rounded-3xl shadow-sm border border-slate-100">
           <Calendar
             mode="single"
             selected={selectedDate}
@@ -171,11 +214,14 @@ export function ScheduleManager({
             disabled={(date) =>
               date < new Date(new Date().setHours(0, 0, 0, 0))
             }
-            className="w-full flex justify-center"
+            className="w-full max-w-[300px] mx-auto flex justify-center"
+            classNames={{
+              nav: "flex items-center justify-between absolute inset-x-2 top-3 pointer-events-none z-10",
+            }}
           />
         </div>
 
-        <div className="bg-white p-6 rounded-3xl shadow-sm space-y-6">
+        <div className="bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-slate-100 space-y-5">
           <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
             <Plus className="w-5 h-5 text-primary" />
             Adicionar Horário
@@ -200,8 +246,8 @@ export function ScheduleManager({
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-2 min-w-0">
                 <Label htmlFor="start" className="text-slate-600">
                   Início
                 </Label>
@@ -210,10 +256,10 @@ export function ScheduleManager({
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="rounded-xl bg-slate-50 border-slate-200 h-11"
+                  className="rounded-xl bg-slate-50 border-slate-200 h-11 min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left"
                 />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 min-w-0">
                 <Label htmlFor="end" className="text-slate-600">
                   Fim
                 </Label>
@@ -222,12 +268,13 @@ export function ScheduleManager({
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="rounded-xl bg-slate-50 border-slate-200 h-11"
+                  className="rounded-xl bg-slate-50 border-slate-200 h-11 min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left"
                 />
               </div>
             </div>
 
             <Button
+              type="button"
               className="w-full h-11 rounded-xl bg-[#ae4d30] hover:bg-[#ae4d30]/90 text-white font-semibold shadow-sm"
               onClick={handleAddSlot}
               disabled={isSubmitting}
@@ -239,45 +286,60 @@ export function ScheduleManager({
       </div>
 
       {/* Main Grid Area */}
-      <div className="flex-1 bg-white rounded-3xl shadow-sm border border-slate-200 flex flex-col min-w-0 min-h-0 overflow-hidden">
+      <div className="flex-1 bg-white rounded-3xl shadow-sm border border-slate-200 flex flex-col min-w-0 min-h-[520px] overflow-hidden">
         {/* Navigation Header */}
-        <div className="flex flex-col sm:flex-row items-center justify-between p-4 border-b border-slate-100 gap-4 shrink-0">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="outline"
-              onClick={handleToday}
-              className="hidden sm:inline-flex"
-            >
-              Hoje
-            </Button>
-            <div className="flex items-center gap-2">
-              <button
+        <div className="flex flex-col gap-3 p-3 sm:p-4 border-b border-slate-100 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Button
                 type="button"
-                onClick={handlePrev}
-                className="p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-600"
+                variant="outline"
+                size="sm"
+                onClick={handleToday}
               >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <span className="font-heading font-bold text-lg text-slate-800 capitalize min-w-[140px] text-center">
-                {getHeaderTitle()}
-              </span>
-              <button
-                type="button"
-                onClick={handleNext}
-                className="p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-600"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
+                Hoje
+              </Button>
+              <div className="flex items-center gap-1 sm:gap-2">
+                <button
+                  type="button"
+                  aria-label="Período anterior"
+                  onClick={handlePrev}
+                  className="p-1.5 sm:p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-600 cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <span className="font-heading font-bold text-base sm:text-lg text-slate-800 capitalize min-w-[125px] sm:min-w-[140px] text-center">
+                  {getHeaderTitle()}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Próximo período"
+                  onClick={handleNext}
+                  className="p-1.5 sm:p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-600 cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
             </div>
+
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleShareAvailableSlots}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-1.5 shadow-xs w-full sm:w-auto cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>Compartilhar Horários (WhatsApp)</span>
+            </Button>
           </div>
 
-          <div className="flex bg-slate-100 p-1 rounded-lg w-full sm:w-auto overflow-x-auto">
+          <div className="flex bg-slate-100 p-1 rounded-lg w-full sm:w-auto sm:self-end overflow-x-auto no-scrollbar">
             {(["1d", "3d", "7d", "14d"] as ViewMode[]).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setView(m)}
-                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   view === m
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -353,7 +415,7 @@ export function ScheduleManager({
             <div className="flex flex-1 relative bg-white">
               {daysInGrid.map((day) => {
                 const daySlots = initialSlots.filter((s) =>
-                  isSameDay(new Date(s.date), day),
+                  isSameDay(normalizeCalendarDate(s.date), day),
                 );
 
                 return (
@@ -411,13 +473,14 @@ export function ScheduleManager({
                             {!slot.isBooked && (
                               <button
                                 type="button"
+                                aria-label="Remover horário"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleDelete(slot.id);
                                 }}
-                                className="opacity-0 group-hover:opacity-100 text-rose-500 bg-white/80 rounded-full p-1 -mt-1 -mr-1"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-rose-500 bg-white/90 rounded-full p-1 -mt-1 -mr-1 cursor-pointer transition-opacity"
                               >
-                                <Trash2 className="w-3 h-3" />
+                                <Trash2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                               </button>
                             )}
                           </div>
