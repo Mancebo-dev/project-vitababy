@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Service, ServicePackage } from "@prisma/client";
 import { Edit, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { isValidElement, type ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -90,14 +90,19 @@ export function CreateServiceDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger>
-        <div className="inline-flex items-center justify-center rounded-md text-sm ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 min-h-[42px] px-3 sm:px-4 py-2 bg-primary hover:bg-primary/90 text-white font-medium gap-2 cursor-pointer shadow-xs">
-          <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
-          <span className="hidden sm:inline">Novo Serviço</span>
-          <span className="sm:hidden text-xs">Serviço</span>
-        </div>
+      <DialogTrigger
+        render={
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-md text-sm ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 min-h-[42px] px-3 sm:px-4 py-2 bg-primary hover:bg-primary/90 text-white font-medium gap-2 cursor-pointer shadow-xs"
+          />
+        }
+      >
+        <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
+        <span className="hidden sm:inline">Novo Serviço</span>
+        <span className="sm:hidden text-xs">Serviço</span>
       </DialogTrigger>
-      <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-md max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Criar Serviço (Categoria)</DialogTitle>
           <DialogDescription>
@@ -204,15 +209,18 @@ export function EditServiceDialog({ service }: { service: Service }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger>
-        <button
-          type="button"
-          className="text-slate-400 hover:text-blue-600 p-1"
-        >
-          <Edit className="w-4 h-4" />
-        </button>
+      <DialogTrigger
+        render={
+          <button
+            type="button"
+            className="text-slate-400 hover:text-blue-600 p-1"
+            aria-label="Editar serviço"
+          />
+        }
+      >
+        <Edit className="w-4 h-4" />
       </DialogTrigger>
-      <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-md max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Editar Serviço</DialogTitle>
         </DialogHeader>
@@ -304,7 +312,7 @@ export function CreatePackageDialog({
 }: {
   services: Service[];
   defaultServiceId?: string;
-  trigger?: React.ReactNode;
+  trigger?: ReactNode;
   defaultBillingCycle?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -352,18 +360,32 @@ export function CreatePackageDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger>
-        {trigger ? (
-          trigger
-        ) : (
-          <div className="inline-flex items-center justify-center rounded-xl text-sm ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 min-h-[42px] px-3 sm:px-4 py-2 bg-[#af4d30] hover:bg-[#964228] text-white font-medium gap-2 cursor-pointer shadow-xs">
-            <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">Novo Pacote ou Plano</span>
-            <span className="sm:hidden text-xs">Novo Pacote</span>
-          </div>
-        )}
-      </DialogTrigger>
-      <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+      {isValidElement(trigger) ? (
+        <DialogTrigger
+          render={trigger}
+          nativeButton={
+            typeof trigger.type === "string" ? trigger.type === "button" : true
+          }
+        />
+      ) : (
+        <DialogTrigger
+          render={
+            <button
+              type="button"
+              className="inline-flex items-center justify-center rounded-xl text-sm ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 min-h-[42px] px-3 sm:px-4 py-2 bg-[#af4d30] hover:bg-[#964228] text-white font-medium gap-2 cursor-pointer shadow-xs"
+            />
+          }
+        >
+          {trigger ?? (
+            <>
+              <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Novo Pacote ou Plano</span>
+              <span className="sm:hidden text-xs">Novo Pacote</span>
+            </>
+          )}
+        </DialogTrigger>
+      )}
+      <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-lg max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Novo Pacote ou Plano</DialogTitle>
           <DialogDescription>
@@ -620,16 +642,19 @@ export function EditPackageDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger>
-        <button
-          type="button"
-          className="text-slate-400 hover:text-blue-600 p-1"
-          title="Editar pacote/plano"
-        >
-          <Edit className="w-4 h-4" />
-        </button>
+      <DialogTrigger
+        render={
+          <button
+            type="button"
+            className="text-slate-400 hover:text-blue-600 p-1"
+            title="Editar pacote/plano"
+            aria-label="Editar pacote/plano"
+          />
+        }
+      >
+        <Edit className="w-4 h-4" />
       </DialogTrigger>
-      <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="w-full max-w-[calc(100%-1.5rem)] sm:max-w-lg max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Editar Pacote / Plano</DialogTitle>
           <DialogDescription>
