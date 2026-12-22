@@ -23,10 +23,13 @@ model User {
   banExpires DateTime?
   whatsapp   String?
 
-  sessions            Session[]
-  accounts            Account[]
-  clientProfile       Client?
-  professionalProfile Professional?
+  sessions                  Session[]
+  accounts                  Account[]
+  clientProfile             Client?
+  professionalProfile       Professional?
+  googleCalendarIntegration GoogleCalendarIntegration?
+  notificationStates        AdminNotificationState[]
+  notificationPreference    NotificationPreference?
 
   @@unique([email])
   @@map("user")
@@ -235,6 +238,7 @@ model Contract {
   serviceName         String?
   serviceDetails      String?
   serviceDate         String?
+  serviceEndDate      String?
   serviceTime         String?
   serviceProfessional String?
   imageUsageAccepted  Boolean?
@@ -485,4 +489,88 @@ model EmployeeContract {
   updatedAt          DateTime  @updatedAt
 
   @@map("employee_contract")
+}
+
+model GoogleCalendarIntegration {
+  id                   String                    @id @default(cuid())
+  userId               String                    @unique
+  user                 User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleEmail          String
+  calendarId           String                    @default("primary")
+  calendarName         String?
+  accessTokenEnc       String                    @db.Text
+  refreshTokenEnc      String                    @db.Text
+  tokenExpiresAt       DateTime?
+  syncToken            String?                   @db.Text
+  autoSync             Boolean                   @default(true)
+  inviteAttendees      Boolean                   @default(false)
+  importExternalEvents Boolean                   @default(true)
+  icsFeedToken         String                    @unique
+  webhookChannelId     String?                   @unique
+  webhookResourceId    String?
+  webhookToken         String?
+  webhookExpiration    DateTime?
+  lastSyncedAt         DateTime?
+  lastSyncStatus       String?
+  lastSyncError        String?                   @db.Text
+  links                GoogleCalendarEventLink[]
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+
+  @@map("google_calendar_integration")
+}
+
+model GoogleCalendarEventLink {
+  id               String                    @id @default(cuid())
+  integrationId    String
+  integration      GoogleCalendarIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  entityType       String // PLANNER_ITEM | BOOKING | ESCALA_SHIFT
+  entityId         String
+  googleEventId    String
+  googleCalendarId String
+  googleHtmlLink   String?                   @db.Text
+  etag             String?
+  syncStatus       String                    @default("SYNCED") // SYNCED | PENDING | ERROR | DELETED
+  lastError        String?                   @db.Text
+  lastSyncedAt     DateTime                  @default(now())
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+
+  @@unique([integrationId, entityType, entityId])
+  @@index([googleEventId])
+  @@index([entityType, entityId])
+  @@map("google_calendar_event_link")
+}
+
+model AdminNotificationState {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notificationKey String
+  readAt          DateTime?
+  dismissedAt     DateTime?
+  snoozedUntil    DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([userId, notificationKey])
+  @@index([userId])
+  @@map("admin_notification_state")
+}
+
+model NotificationPreference {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  browserEnabled   Boolean  @default(true)
+  notifyEvents     Boolean  @default(true)
+  notifyBookings   Boolean  @default(true)
+  notifyEscalas    Boolean  @default(true)
+  bookingLeadHours Int      @default(24)
+  escalaLeadHours  Int      @default(24)
+  eventLeadMinutes Int      @default(30)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("notification_preference")
 }
