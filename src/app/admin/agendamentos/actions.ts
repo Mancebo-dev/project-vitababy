@@ -1,9 +1,32 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import {
+  safeDeleteEntityFromGoogle,
+  safeSyncEntityToGoogle,
+} from "@/domain/services/GoogleCalendarService";
+import { auth } from "@/infrastructure/auth/auth";
 import { prisma } from "@/infrastructure/db/prisma";
 
+async function requireAdminSession() {
+  const headersList = await headers();
+  const session = await auth.api.getSession({ headers: headersList });
+  if (!session?.user) {
+    throw new Error("Acesso não autorizado.");
+  }
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { role: true },
+  });
+  if (user?.role !== "admin") {
+    throw new Error("Apenas administradores podem gerenciar agendamentos.");
+  }
+  return session;
+}
+
 export async function approveBooking(id: string) {
+  await requireAdminSession();
   const booking = await prisma.booking.update({
     where: { id },
     data: { status: "CONFIRMED" },
@@ -26,10 +49,13 @@ export async function approveBooking(id: string) {
     );
   }
 
+  await safeSyncEntityToGoogle("BOOKING", id);
   revalidatePath("/admin/agendamentos");
+  revalidatePath("/admin/agenda");
 }
 
 export async function rejectBooking(id: string, reason: string) {
+  await requireAdminSession();
   await prisma.booking.update({
     where: { id },
     data: {
@@ -37,7 +63,9 @@ export async function rejectBooking(id: string, reason: string) {
       cancelReason: reason,
     },
   });
+  await safeSyncEntityToGoogle("BOOKING", id);
   revalidatePath("/admin/agendamentos");
+  revalidatePath("/admin/agenda");
 }
 
 export async function createManualBooking(data: {
@@ -54,7 +82,8 @@ export async function createManualBooking(data: {
   additionalInfo?: string;
   transportFee?: number;
 }) {
-  await prisma.$transaction(async (tx) => {
+  await requireAdminSession();
+  const createdBookingId = await prisma.$transaction(async (tx) => {
     let finalSlotId = data.scheduleSlotId;
 
     if (!finalSlotId && data.newSlot) {
@@ -73,7 +102,7 @@ export async function createManualBooking(data: {
     if (!finalSlotId) throw new Error("Data ou horário é obrigatório");
 
     // 1. Create booking
-    await tx.booking.create({
+    const created = await tx.booking.create({
       data: {
         clientId: data.clientId,
         professionalId: data.professionalId,
@@ -94,8 +123,11 @@ export async function createManualBooking(data: {
         data: { isBooked: true },
       });
     }
+
+    return created.id;
   });
 
+  await safeSyncEntityToGoogle("BOOKING", createdBookingId);
   revalidatePath("/admin/agendamentos");
   revalidatePath("/admin/agenda");
 }
@@ -114,6 +146,7 @@ export async function updateBooking(
     additionalInfo?: string;
   },
 ) {
+  await requireAdminSession();
   await prisma.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({
       where: { id },
@@ -151,11 +184,14 @@ export async function updateBooking(
     });
   });
 
+  await safeSyncEntityToGoogle("BOOKING", id);
   revalidatePath("/admin/agendamentos");
   revalidatePath("/admin/agenda");
 }
 
 export async function deleteBooking(id: string) {
+  await requireAdminSession();
+  await safeDeleteEntityFromGoogle("BOOKING", id);
   const booking = await prisma.booking.findUnique({
     where: { id },
     select: { scheduleSlotId: true },

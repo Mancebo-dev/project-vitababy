@@ -8,19 +8,28 @@ import {
   CalendarRange,
   CheckCircle,
   Clock,
+  RefreshCw,
   XCircle,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  getGoogleOAuthRedirectUri,
+  isGoogleCalendarConfigured,
+} from "@/domain/services/GoogleCalendarService";
 import { prisma } from "@/infrastructure/db/prisma";
+import type { CalendarExportEvent } from "@/utils/calendar-links";
 import { BookingDetailsModal } from "../agendamentos/components/BookingDetailsModal";
 import { DeleteBookingButton } from "../agendamentos/components/DeleteBookingButton";
 import { EditBookingModal } from "../agendamentos/components/EditBookingModal";
 import { NewBookingModal } from "../agendamentos/components/NewBookingModal";
 import { EscalaList } from "../escalas/components/EscalaList";
 import { NewEscalaModal } from "../escalas/components/NewEscalaModal";
-import { AgendaNotificationsPopover } from "./components/AgendaNotificationsPopover";
 import { DownloadScheduleReportButton } from "./components/DownloadScheduleReportButton";
+import {
+  type GoogleCalendarIntegrationDTO,
+  GoogleCalendarPanel,
+} from "./components/GoogleCalendarPanel";
 import { type AgendaEvent, Planner } from "./components/Planner";
 import { ScheduleManager } from "./components/ScheduleManager";
 
@@ -33,9 +42,9 @@ export const metadata: Metadata = {
 export default async function AgendaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; gcal?: string }>;
 }) {
-  const { tab } = await searchParams;
+  const { tab, gcal } = await searchParams;
   const defaultTab = tab || "planner";
 
   // 1. Fetch bookings
@@ -93,73 +102,159 @@ export default async function AgendaPage({
     orderBy: [{ date: "asc" }, { startTime: "asc" }],
   });
 
+  // 6. Fetch Google Calendar integration & event links (without exposing tokens)
+  const gcalRow = await prisma.googleCalendarIntegration.findFirst({
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      googleEmail: true,
+      calendarId: true,
+      calendarName: true,
+      autoSync: true,
+      inviteAttendees: true,
+      importExternalEvents: true,
+      icsFeedToken: true,
+      lastSyncedAt: true,
+      lastSyncStatus: true,
+      lastSyncError: true,
+      webhookExpiration: true,
+    },
+  });
+
+  const gcalLinks = gcalRow
+    ? await prisma.googleCalendarEventLink.findMany({
+        where: { integrationId: gcalRow.id },
+        select: {
+          entityType: true,
+          entityId: true,
+          syncStatus: true,
+          googleHtmlLink: true,
+        },
+      })
+    : [];
+
+  const gcalLinkMap = new Map(
+    gcalLinks.map((l) => [`${l.entityType}:${l.entityId}`, l]),
+  );
+
+  const gcalIntegrationDTO: GoogleCalendarIntegrationDTO | null = gcalRow
+    ? {
+        id: gcalRow.id,
+        googleEmail: gcalRow.googleEmail,
+        calendarId: gcalRow.calendarId,
+        calendarName: gcalRow.calendarName,
+        autoSync: gcalRow.autoSync,
+        inviteAttendees: gcalRow.inviteAttendees,
+        importExternalEvents: gcalRow.importExternalEvents,
+        icsFeedToken: gcalRow.icsFeedToken,
+        lastSyncedAt: gcalRow.lastSyncedAt
+          ? gcalRow.lastSyncedAt.toISOString()
+          : null,
+        lastSyncStatus: gcalRow.lastSyncStatus,
+        lastSyncError: gcalRow.lastSyncError,
+        webhookActive: Boolean(
+          gcalRow.webhookExpiration &&
+            gcalRow.webhookExpiration.getTime() > Date.now(),
+        ),
+      }
+    : null;
+
+  const googleConnected = Boolean(gcalIntegrationDTO);
+
   const professionalMap = new Map(professionals.map((p) => [p.id, p]));
 
   // Map shifts from all client schedules
   const scheduleShiftEvents: AgendaEvent[] = schedules.flatMap((schedule) =>
-    schedule.shifts.map((shift) => ({
-      source: "ESCALA_SHIFT" as const,
-      id: shift.id,
-      title: `${schedule.client.name} - Plantão (${shift.professional.name})`,
-      description: `Escala: ${schedule.title || schedule.month} | Profissional: ${shift.professional.name}`,
-      type: "ESCALA_SHIFT",
-      status: shift.status || "SCHEDULED",
-      date: shift.date,
-      endDate: null,
-      startTime: shift.startTime || null,
-      endTime: shift.endTime || null,
-      color: shift.professional.color || "#0284c7",
-      clientName: schedule.client.name,
-      clientPhone: schedule.client.phone || null,
-      professionalId: shift.professionalId || undefined,
-      professionalName: shift.professional.name,
-    })),
+    schedule.shifts.map((shift) => {
+      const link = gcalLinkMap.get(`ESCALA_SHIFT:${shift.id}`);
+      return {
+        source: "ESCALA_SHIFT" as const,
+        id: shift.id,
+        title: `${schedule.client.name} - Plantão (${shift.professional.name})`,
+        description: `Escala: ${schedule.title || schedule.month} | Profissional: ${shift.professional.name}`,
+        type: "ESCALA_SHIFT",
+        status: shift.status || "SCHEDULED",
+        date: shift.date,
+        endDate: null,
+        startTime: shift.startTime || null,
+        endTime: shift.endTime || null,
+        color: shift.professional.color || "#0284c7",
+        clientName: schedule.client.name,
+        clientPhone: schedule.client.phone || null,
+        professionalId: shift.professionalId || undefined,
+        professionalName: shift.professional.name,
+        googleSyncStatus: link?.syncStatus || null,
+        googleHtmlLink: link?.googleHtmlLink || null,
+      };
+    }),
   );
 
   // Combine events for planner
   const allEvents: AgendaEvent[] = [
-    ...(plannerItems || []).map((pi: PlannerItem) => ({
-      source: "PLANNER" as const,
-      id: pi.id,
-      title: pi.title,
-      description: pi.description,
-      type: pi.type,
-      status: pi.status || (pi.isCompleted ? "COMPLETED" : "SCHEDULED"),
-      date: pi.date,
-      endDate: pi.endDate,
-      startTime: pi.startTime,
-      endTime: pi.endTime,
-      color: pi.color || "#ae4d30",
-      notifyAt: pi.notifyAt,
-      reminderMinutes: pi.reminderMinutes,
-      reminderNote: pi.reminderNote,
-      isCompleted: pi.isCompleted,
-      clientName: pi.clientName,
-      clientPhone: pi.clientPhone,
-      professionalId: pi.professionalId || undefined,
-      professionalName: pi.professionalId
-        ? professionalMap.get(pi.professionalId)?.name || null
-        : null,
-    })),
-    ...bookings.map((b) => ({
-      source: "BOOKING" as const,
-      id: b.id,
-      title: `${b.client.name} - Atendimento`,
-      description: b.additionalInfo,
-      type: "BOOKING",
-      status: b.status || "PENDING",
-      date: b.scheduleSlot.date,
-      endDate: null,
-      startTime: b.scheduleSlot.startTime || null,
-      endTime: b.scheduleSlot.endTime || null,
-      color: b.professional?.color || "#ae4d30",
-      clientName: b.client.name,
-      clientPhone: b.client.phone || null,
-      professionalId: b.professionalId || undefined,
-      professionalName: b.professional?.name || null,
-    })),
+    ...(plannerItems || []).map((pi: PlannerItem) => {
+      const link = gcalLinkMap.get(`PLANNER_ITEM:${pi.id}`);
+      return {
+        source: "PLANNER" as const,
+        id: pi.id,
+        title: pi.title,
+        description: pi.description,
+        type: pi.type,
+        status: pi.status || (pi.isCompleted ? "COMPLETED" : "SCHEDULED"),
+        date: pi.date,
+        endDate: pi.endDate,
+        startTime: pi.startTime,
+        endTime: pi.endTime,
+        color: pi.color || "#ae4d30",
+        notifyAt: pi.notifyAt,
+        reminderMinutes: pi.reminderMinutes,
+        reminderNote: pi.reminderNote,
+        isCompleted: pi.isCompleted,
+        clientName: pi.clientName,
+        clientPhone: pi.clientPhone,
+        professionalId: pi.professionalId || undefined,
+        professionalName: pi.professionalId
+          ? professionalMap.get(pi.professionalId)?.name || null
+          : null,
+        googleSyncStatus: link?.syncStatus || null,
+        googleHtmlLink: link?.googleHtmlLink || null,
+      };
+    }),
+    ...bookings.map((b) => {
+      const link = gcalLinkMap.get(`BOOKING:${b.id}`);
+      return {
+        source: "BOOKING" as const,
+        id: b.id,
+        title: `${b.client.name} - Atendimento`,
+        description: b.additionalInfo,
+        type: "BOOKING",
+        status: b.status || "PENDING",
+        date: b.scheduleSlot.date,
+        endDate: null,
+        startTime: b.scheduleSlot.startTime || null,
+        endTime: b.scheduleSlot.endTime || null,
+        color: b.professional?.color || "#ae4d30",
+        clientName: b.client.name,
+        clientPhone: b.client.phone || null,
+        professionalId: b.professionalId || undefined,
+        professionalName: b.professional?.name || null,
+        googleSyncStatus: link?.syncStatus || null,
+        googleHtmlLink: link?.googleHtmlLink || null,
+      };
+    }),
     ...scheduleShiftEvents,
   ];
+
+  const exportEvents: CalendarExportEvent[] = allEvents.map((ev) => ({
+    id: `${ev.source}-${ev.id}`,
+    title: ev.title,
+    description: ev.description,
+    startDate: ev.date,
+    endDate: ev.endDate,
+    startTime: ev.startTime,
+    endTime: ev.endTime,
+    status: ev.status,
+    reminderMinutes: ev.reminderMinutes ?? 60,
+  }));
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -209,8 +304,6 @@ export default async function AgendaPage({
             professionals={activeProfessionals}
             events={allEvents}
           />
-
-          <AgendaNotificationsPopover items={plannerItems} />
         </div>
       </div>
 
@@ -244,6 +337,16 @@ export default async function AgendaPage({
             <Clock className="w-4 h-4" />
             Horários Disponíveis
           </TabsTrigger>
+          <TabsTrigger
+            value="integracao"
+            className="flex items-center gap-2 shrink-0 min-h-[38px] text-xs sm:text-sm px-3"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Google Agenda
+            {googleConnected && (
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            )}
+          </TabsTrigger>
         </TabsList>
 
         {/* 1. Calendário Geral */}
@@ -253,6 +356,7 @@ export default async function AgendaPage({
               initialItems={allEvents}
               professionals={activeProfessionals}
               clients={clients}
+              googleConnected={googleConnected}
             />
           </div>
         </TabsContent>
@@ -282,6 +386,7 @@ export default async function AgendaPage({
               <EscalaList
                 schedules={schedules}
                 professionals={activeProfessionals}
+                googleConnected={googleConnected}
               />
             )}
           </div>
@@ -482,6 +587,17 @@ export default async function AgendaPage({
               professionals={activeProfessionals}
             />
           </div>
+        </TabsContent>
+
+        {/* 5. Integração Google Agenda */}
+        <TabsContent value="integracao" className="outline-none">
+          <GoogleCalendarPanel
+            isConfigured={isGoogleCalendarConfigured()}
+            initialIntegration={gcalIntegrationDTO}
+            callbackUri={getGoogleOAuthRedirectUri()}
+            exportEvents={exportEvents}
+            oauthNotice={gcal || null}
+          />
         </TabsContent>
       </Tabs>
     </div>

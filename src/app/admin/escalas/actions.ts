@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import {
+  safeDeleteEntityFromGoogle,
+  safeSyncEntityToGoogle,
+  syncScheduleShiftsToGoogle,
+} from "@/domain/services/GoogleCalendarService";
 import { auth } from "@/infrastructure/auth/auth";
 import { prisma } from "@/infrastructure/db/prisma";
 
@@ -83,7 +88,7 @@ export async function createSchedule(data: {
 }) {
   await requireAdminSession();
 
-  await prisma.clientSchedule.create({
+  const created = await prisma.clientSchedule.create({
     data: {
       clientId: data.clientId,
       month: data.month,
@@ -97,7 +102,10 @@ export async function createSchedule(data: {
         })),
       },
     },
+    select: { id: true },
   });
+
+  await syncScheduleShiftsToGoogle(created.id).catch(() => null);
   revalidateEscalaPaths();
 }
 
@@ -116,6 +124,15 @@ export async function updateSchedule(data: {
   }[];
 }) {
   await requireAdminSession();
+
+  const existingShifts = await prisma.clientScheduleShift.findMany({
+    where: { scheduleId: data.id },
+    select: { id: true },
+  });
+
+  for (const oldShift of existingShifts) {
+    await safeDeleteEntityFromGoogle("ESCALA_SHIFT", oldShift.id);
+  }
 
   await prisma.$transaction(async (tx) => {
     await tx.clientSchedule.update({
@@ -143,17 +160,26 @@ export async function updateSchedule(data: {
     });
   });
 
+  await syncScheduleShiftsToGoogle(data.id).catch(() => null);
   revalidateEscalaPaths();
 }
 
 export async function deleteSchedule(id: string) {
   await requireAdminSession();
+  const existingShifts = await prisma.clientScheduleShift.findMany({
+    where: { scheduleId: id },
+    select: { id: true },
+  });
+  for (const oldShift of existingShifts) {
+    await safeDeleteEntityFromGoogle("ESCALA_SHIFT", oldShift.id);
+  }
   await prisma.clientSchedule.delete({ where: { id } });
   revalidateEscalaPaths();
 }
 
 export async function deleteShift(id: string) {
   await requireAdminSession();
+  await safeDeleteEntityFromGoogle("ESCALA_SHIFT", id);
   await prisma.clientScheduleShift.delete({ where: { id } });
   revalidateEscalaPaths();
 }
@@ -164,5 +190,6 @@ export async function updateShiftStatus(id: string, status: string) {
     where: { id },
     data: { status },
   });
+  await safeSyncEntityToGoogle("ESCALA_SHIFT", id);
   revalidateEscalaPaths();
 }

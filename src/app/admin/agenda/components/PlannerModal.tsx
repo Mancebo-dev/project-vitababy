@@ -9,13 +9,16 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Download,
   ExternalLink,
   Loader2,
   MessageCircle,
+  RefreshCw,
   Trash2,
   User,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
@@ -30,6 +33,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  buildGoogleCalendarTemplateUrl,
+  buildIcsDocument,
+  downloadIcsFile,
+} from "@/utils/calendar-links";
 import { buildWhatsAppLink } from "@/utils/whatsapp";
 import {
   createPlannerItem,
@@ -55,6 +63,7 @@ export interface PlannerModalProps {
     color?: string | null;
   }[];
   clients?: { id: string; name: string; phone: string }[];
+  googleConnected?: boolean;
 }
 
 const PRESET_COLORS = [
@@ -117,7 +126,9 @@ export function PlannerModal({
   initialEndDate,
   professionals = [],
   clients = [],
+  googleConnected = false,
 }: PlannerModalProps) {
+  const router = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
@@ -131,6 +142,58 @@ export function PlannerModal({
 
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [syncingGoogle, setSyncingGoogle] = useState(false);
+  const [googleFeedback, setGoogleFeedback] = useState<string | null>(null);
+
+  const handleSyncSingleGoogle = async (target: AgendaEvent) => {
+    setSyncingGoogle(true);
+    setGoogleFeedback(null);
+    const entityType =
+      target.source === "PLANNER"
+        ? "PLANNER_ITEM"
+        : target.source === "BOOKING"
+          ? "BOOKING"
+          : "ESCALA_SHIFT";
+    try {
+      const res = await fetch("/api/integrations/google-calendar/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entityType, entityId: target.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Erro ao sincronizar.");
+      }
+      setGoogleFeedback("Sincronizado com o Google Agenda!");
+      router.refresh();
+    } catch (err) {
+      setGoogleFeedback(
+        err instanceof Error ? err.message : "Erro ao sincronizar.",
+      );
+    } finally {
+      setSyncingGoogle(false);
+    }
+  };
+
+  const handleDownloadSingleIcs = (target: {
+    id: string;
+    title: string;
+    description?: string | null;
+    startDate: Date | string;
+    endDate?: Date | string | null;
+    startTime?: string | null;
+    endTime?: string | null;
+    status?: string | null;
+    reminderMinutes?: number | null;
+  }) => {
+    const ics = buildIcsDocument([target], "Vita Baby — Evento");
+    const slug = (target.title || "evento")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40);
+    downloadIcsFile(`vitababy-${slug || "evento"}.ics`, ics);
+  };
 
   // Form states for PLANNER items
   const [title, setTitle] = useState("");
@@ -560,6 +623,79 @@ export function PlannerModal({
               </Link>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-100 bg-sky-50/50 p-2.5">
+              {event.googleSyncStatus === "SYNCED" && (
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  Sincronizado Google
+                </span>
+              )}
+              {googleConnected && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={syncingGoogle}
+                  onClick={() => handleSyncSingleGoogle(event)}
+                  className="bg-white text-sky-700 border-sky-200 hover:bg-sky-50 gap-1.5 text-xs"
+                >
+                  {syncingGoogle ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  Sincronizar Google
+                </Button>
+              )}
+              <a
+                href={
+                  event.googleHtmlLink ||
+                  buildGoogleCalendarTemplateUrl({
+                    id: event.id,
+                    title: event.title,
+                    description: event.description,
+                    startDate: event.date,
+                    endDate: event.endDate,
+                    startTime: event.startTime,
+                    endTime: event.endTime,
+                    status: externalStatus,
+                  })
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-md bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                <CalendarIcon className="w-3.5 h-3.5 text-sky-600" />
+                {event.googleHtmlLink ? "Abrir no Google" : "Google Agenda"}
+              </a>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  handleDownloadSingleIcs({
+                    id: `${event.source}-${event.id}`,
+                    title: event.title,
+                    description: event.description,
+                    startDate: event.date,
+                    endDate: event.endDate,
+                    startTime: event.startTime,
+                    endTime: event.endTime,
+                    status: externalStatus,
+                    reminderMinutes: 60,
+                  })
+                }
+                className="bg-white gap-1.5 text-xs"
+              >
+                <Download className="w-3.5 h-3.5 text-[#ae4d30]" />
+                .ics
+              </Button>
+              {googleFeedback && (
+                <span className="text-[11px] font-medium text-sky-800 w-full">
+                  {googleFeedback}
+                </span>
+              )}
+            </div>
+
             <div className="pt-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-100">
               <Button
                 type="button"
@@ -957,8 +1093,87 @@ export function PlannerModal({
               </div>
             </div>
 
-            {/* Footer with WhatsApp Share, Delete (edit mode), Cancel, Save */}
+            {/* Footer with Google Calendar, WhatsApp Share, Delete (edit mode), Cancel, Save */}
             <div className="pt-4 flex flex-col gap-3 border-t border-slate-100 mt-2">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-100 bg-sky-50/50 p-2.5">
+                {event?.source === "PLANNER" &&
+                  event.googleSyncStatus === "SYNCED" && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      Sincronizado Google
+                    </span>
+                  )}
+                {event?.source === "PLANNER" && googleConnected && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={syncingGoogle}
+                    onClick={() => handleSyncSingleGoogle(event)}
+                    className="bg-white text-sky-700 border-sky-200 hover:bg-sky-50 gap-1.5 text-xs"
+                  >
+                    {syncingGoogle ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    )}
+                    Sincronizar Google
+                  </Button>
+                )}
+                <a
+                  href={
+                    (event?.source === "PLANNER" && event.googleHtmlLink) ||
+                    buildGoogleCalendarTemplateUrl({
+                      id: event?.id || "novo",
+                      title: title || "Compromisso Vita Baby",
+                      description,
+                      startDate: startDateStr,
+                      endDate: endDateStr || null,
+                      startTime: isAllDay ? null : startTime,
+                      endTime: isAllDay ? null : endTime,
+                      status,
+                    })
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-md bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  <CalendarIcon className="w-3.5 h-3.5 text-sky-600" />
+                  {event?.source === "PLANNER" && event.googleHtmlLink
+                    ? "Abrir no Google"
+                    : "Google Agenda"}
+                </a>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    handleDownloadSingleIcs({
+                      id: event?.id || `planner-${Date.now()}`,
+                      title: title || "Compromisso Vita Baby",
+                      description,
+                      startDate: startDateStr,
+                      endDate: endDateStr || null,
+                      startTime: isAllDay ? null : startTime,
+                      endTime: isAllDay ? null : endTime,
+                      status,
+                      reminderMinutes:
+                        reminderPreset !== "NONE" && reminderPreset !== "CUSTOM"
+                          ? Number.parseInt(reminderPreset, 10)
+                          : null,
+                    })
+                  }
+                  className="bg-white gap-1.5 text-xs"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#ae4d30]" />
+                  .ics
+                </Button>
+                {googleFeedback && (
+                  <span className="text-[11px] font-medium text-sky-800 w-full">
+                    {googleFeedback}
+                  </span>
+                )}
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Button
                   type="button"

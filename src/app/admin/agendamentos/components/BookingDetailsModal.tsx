@@ -3,7 +3,15 @@
 import type { Prisma } from "@prisma/client";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertCircle, CheckCircle2, Clock, Eye, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Download,
+  Eye,
+  XCircle,
+} from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +21,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  buildGoogleCalendarTemplateUrl,
+  buildIcsDocument,
+  downloadIcsFile,
+} from "@/utils/calendar-links";
 import { approveBooking, deleteBooking, rejectBooking } from "../actions";
 
 type BookingWithDetails = Prisma.BookingGetPayload<{
@@ -163,6 +176,66 @@ export function BookingDetailsModal({
               {booking.additionalInfo || "Nenhuma observação informada."}
             </div>
           </div>
+
+          {booking.scheduleSlot && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-100 bg-sky-50/50 p-3">
+              <a
+                href={buildGoogleCalendarTemplateUrl({
+                  id: `booking-${booking.id}`,
+                  title: `${booking.client?.name || "Cliente"} — ${booking.packages?.map((p) => p.name).join(" + ") || "Atendimento"}`,
+                  description: [
+                    booking.client?.phone
+                      ? `Telefone: ${booking.client.phone}`
+                      : null,
+                    booking.additionalInfo
+                      ? `Obs: ${booking.additionalInfo}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join("\n"),
+                  startDate: booking.scheduleSlot.date,
+                  startTime: booking.scheduleSlot.startTime,
+                  endTime: booking.scheduleSlot.endTime,
+                  status: booking.status,
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-sky-200 text-xs font-semibold text-sky-700 hover:bg-sky-50 transition-colors"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                Adicionar no Google Agenda
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!booking.scheduleSlot) return;
+                  const ics = buildIcsDocument(
+                    [
+                      {
+                        id: `booking-${booking.id}`,
+                        title: `${booking.client?.name || "Cliente"} — ${booking.packages?.map((p) => p.name).join(" + ") || "Atendimento"}`,
+                        description: booking.additionalInfo,
+                        startDate: booking.scheduleSlot.date,
+                        startTime: booking.scheduleSlot.startTime,
+                        endTime: booking.scheduleSlot.endTime,
+                        status: booking.status,
+                        reminderMinutes: 60,
+                      },
+                    ],
+                    "Vita Baby — Atendimento",
+                  );
+                  downloadIcsFile(
+                    `vitababy-atendimento-${booking.id.slice(-6)}.ics`,
+                    ics,
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-[#ae4d30]" />
+                Baixar .ics
+              </button>
+            </div>
+          )}
 
           {booking.status === "CANCELLED" && booking.cancelReason && (
             <div className="bg-rose-50 p-4 rounded-lg flex gap-3 text-rose-800 text-sm">

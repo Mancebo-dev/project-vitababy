@@ -4,6 +4,10 @@ import type { Prisma } from "@prisma/client";
 import { startOfDay } from "date-fns";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import {
+  safeDeleteEntityFromGoogle,
+  safeSyncEntityToGoogle,
+} from "@/domain/services/GoogleCalendarService";
 import { auth } from "@/infrastructure/auth/auth";
 import { prisma } from "@/infrastructure/db/prisma";
 
@@ -137,10 +141,11 @@ export async function createPlannerItem(data: PlannerItemInput) {
   await requireAdminSession();
   const payload = sanitizePlannerPayload(data);
 
-  await prisma.plannerItem.create({
+  const created = await prisma.plannerItem.create({
     data: payload,
   });
 
+  await safeSyncEntityToGoogle("PLANNER_ITEM", created.id);
   revalidateAgendaPaths();
 }
 
@@ -157,6 +162,7 @@ export async function updatePlannerItem(id: string, data: PlannerItemInput) {
     data: payload,
   });
 
+  await safeSyncEntityToGoogle("PLANNER_ITEM", id);
   revalidateAgendaPaths();
 }
 
@@ -177,11 +183,13 @@ export async function togglePlannerItemCompleted(
     },
   });
 
+  await safeSyncEntityToGoogle("PLANNER_ITEM", id);
   revalidateAgendaPaths();
 }
 
 export async function deletePlannerItem(id: string) {
   await requireAdminSession();
+  await safeDeleteEntityFromGoogle("PLANNER_ITEM", id);
   await prisma.plannerItem.delete({
     where: { id },
   });
@@ -202,6 +210,7 @@ export async function updateBookingStatusFromAgenda(
     data: { status },
   });
 
+  await safeSyncEntityToGoogle("BOOKING", bookingId);
   revalidateAgendaPaths();
 }
 
@@ -219,6 +228,7 @@ export async function updateShiftStatusFromAgenda(
     data: { status },
   });
 
+  await safeSyncEntityToGoogle("ESCALA_SHIFT", shiftId);
   revalidateAgendaPaths();
 }
 

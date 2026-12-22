@@ -2,8 +2,17 @@
 
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar as CalendarIcon, Clock, Trash2 } from "lucide-react";
+import {
+  Calendar as CalendarIcon,
+  Clock,
+  Download,
+  Loader2,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { buildIcsDocument, downloadIcsFile } from "@/utils/calendar-links";
 import { deleteSchedule } from "../actions";
 import { EditEscalaModal } from "./EditEscalaModal";
 import { ShareEscalaModal } from "./ShareEscalaModal";
@@ -58,14 +67,67 @@ const SHIFT_STATUS_STYLES: Record<
 export function EscalaList({
   schedules,
   professionals = [],
+  googleConnected = false,
 }: {
   schedules: ScheduleProps[];
   professionals?: { id: string; name: string }[];
+  googleConnected?: boolean;
 }) {
+  const [syncingId, setSyncingId] = useState<string | null>(null);
+
   const handleDelete = async (id: string) => {
     if (confirm("Tem certeza que deseja excluir esta escala?")) {
       await deleteSchedule(id);
     }
+  };
+
+  const handleSyncScheduleGoogle = async (scheduleId: string) => {
+    setSyncingId(scheduleId);
+    try {
+      const res = await fetch("/api/integrations/google-calendar/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scheduleId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Erro ao sincronizar escala.");
+      }
+      const r = data.result as {
+        created: number;
+        updated: number;
+        errors: number;
+      };
+      alert(
+        `Escala sincronizada com o Google Agenda! (${r.created} criados, ${r.updated} atualizados${r.errors > 0 ? `, ${r.errors} erro(s)` : ""}).`,
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Erro ao sincronizar escala.");
+    } finally {
+      setSyncingId(null);
+    }
+  };
+
+  const handleDownloadScheduleIcs = (schedule: ScheduleProps) => {
+    const events = schedule.shifts.map((shift) => ({
+      id: `shift-${shift.id}`,
+      title: `${schedule.client.name} — Plantão (${shift.professional.name})`,
+      description: `Escala: ${schedule.title || schedule.month} | Profissional: ${shift.professional.name}`,
+      startDate: shift.date,
+      startTime: shift.startTime,
+      endTime: shift.endTime,
+      status: shift.status,
+      reminderMinutes: 60,
+    }));
+    const ics = buildIcsDocument(
+      events,
+      `Vita Baby — ${schedule.title || schedule.month}`,
+    );
+    const slug = (schedule.title || schedule.month)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    downloadIcsFile(`vitababy-escala-${slug || schedule.month}.ics`, ics);
   };
 
   return (
@@ -86,6 +148,34 @@ export function EscalaList({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <ShareEscalaModal schedule={schedule} />
+
+              {googleConnected && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={syncingId === schedule.id}
+                  className="text-sky-700 border-sky-200 hover:bg-sky-50"
+                  onClick={() => handleSyncScheduleGoogle(schedule.id)}
+                >
+                  {syncingId === schedule.id ? (
+                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4 mr-1.5" />
+                  )}
+                  Google Agenda
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleDownloadScheduleIcs(schedule)}
+              >
+                <Download className="w-4 h-4 mr-1.5 text-[#ae4d30]" />
+                .ics
+              </Button>
 
               <EditEscalaModal
                 schedule={schedule}

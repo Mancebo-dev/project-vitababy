@@ -46,6 +46,8 @@ export type AgendaEvent = {
   clientPhone?: string | null;
   professionalId?: string;
   professionalName?: string | null;
+  googleSyncStatus?: string | null;
+  googleHtmlLink?: string | null;
 };
 
 type ViewMode = "1d" | "3d" | "7d" | "14d" | "month";
@@ -54,10 +56,12 @@ export function Planner({
   initialItems,
   professionals,
   clients = [],
+  googleConnected = false,
 }: {
   initialItems: AgendaEvent[];
   professionals: Professional[];
   clients?: Client[];
+  googleConnected?: boolean;
 }) {
   const [view, setView] = useState<ViewMode>("month");
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -355,6 +359,7 @@ export function Planner({
         initialEndDate={draftEndDate}
         professionals={professionals}
         clients={clients}
+        googleConnected={googleConnected}
       />
     </div>
   );
