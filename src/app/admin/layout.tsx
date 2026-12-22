@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  AdminNotificationsProvider,
+  GlobalNotificationBell,
+} from "@/components/dashboard/GlobalNotificationsCenter";
 import { MobileNav } from "@/components/dashboard/MobileNav";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { auth } from "@/infrastructure/auth/auth";
@@ -37,18 +41,29 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#fbf9f5]">
-      {/* Desktop Sidebar */}
-      <div className="hidden md:block">
-        <Sidebar />
+    <AdminNotificationsProvider>
+      <div className="flex min-h-screen bg-[#fbf9f5]">
+        {/* Desktop Sidebar */}
+        <div className="hidden md:block">
+          <Sidebar />
+        </div>
+
+        {/* Mobile Navbar */}
+        <MobileNav />
+
+        <main className="flex-1 min-w-0 md:ml-[76px] lg:ml-[248px] pt-20 md:pt-5 px-4 sm:px-6 lg:px-8 pb-10 transition-all duration-300">
+          <div className="max-w-[1400px] mx-auto w-full min-w-0">
+            {/* Global Notification Trigger Bar (Desktop & Tablet) */}
+            <div className="hidden md:flex items-center justify-end mb-4">
+              <GlobalNotificationBell
+                showLabel
+                className="px-3.5 py-2 bg-white border border-[#e4e2de] rounded-full text-slate-700 hover:bg-slate-50 hover:text-slate-900 shadow-xs"
+              />
+            </div>
+            {children}
+          </div>
+        </main>
       </div>
-
-      {/* Mobile Navbar */}
-      <MobileNav />
-
-      <main className="flex-1 min-w-0 md:ml-[76px] lg:ml-[248px] pt-20 md:pt-8 px-4 sm:px-6 lg:px-8 pb-10 transition-all duration-300">
-        <div className="max-w-[1400px] mx-auto w-full min-w-0">{children}</div>
-      </main>
-    </div>
+    </AdminNotificationsProvider>
   );
 }

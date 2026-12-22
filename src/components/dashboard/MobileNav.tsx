@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "@/infrastructure/auth/client";
+import { GlobalNotificationBell } from "./GlobalNotificationsCenter";
 import { navItems } from "./Sidebar";
 
 export function MobileNav() {
@@ -103,15 +104,19 @@ export function MobileNav() {
           </span>
         </Link>
 
-        <button
-          type="button"
-          onClick={() => (isOpen ? closeByDismiss() : openMenu())}
-          aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
-          aria-expanded={isOpen}
-          className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-[#411f03] hover:bg-[#fbf9f5] rounded-xl transition-colors"
-        >
-          {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <GlobalNotificationBell className="min-h-[42px] min-w-[42px] p-2 rounded-xl text-[#411f03] hover:bg-[#fbf9f5]" />
+
+          <button
+            type="button"
+            onClick={() => (isOpen ? closeByDismiss() : openMenu())}
+            aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={isOpen}
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-[#411f03] hover:bg-[#fbf9f5] rounded-xl transition-colors"
+          >
+            {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </header>
 
       {/* Backdrop */}
