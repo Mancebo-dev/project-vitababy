@@ -7,6 +7,7 @@ import {
 import type { Metadata } from "next";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { prisma } from "@/infrastructure/db/prisma";
+import { formatServicePeriod } from "@/utils/contract-dates";
 import { buildWhatsAppLink } from "@/utils/whatsapp";
 import {
   getContracts,
@@ -45,7 +46,18 @@ export default async function ContratosPage() {
   let clientSchedules: Awaited<
     ReturnType<
       typeof prisma.clientSchedule.findMany<{
-        include: { client: true };
+        include: {
+          client: true;
+          shifts: {
+            orderBy: { date: "asc" };
+            select: {
+              date: true;
+              startTime: true;
+              endTime: true;
+              professional: { select: { name: true } };
+            };
+          };
+        };
         orderBy: { createdAt: "desc" };
       }>
     >
@@ -71,7 +83,18 @@ export default async function ContratosPage() {
         orderBy: { name: "asc" },
       }),
       prisma.clientSchedule.findMany({
-        include: { client: true },
+        include: {
+          client: true,
+          shifts: {
+            orderBy: { date: "asc" },
+            select: {
+              date: true,
+              startTime: true,
+              endTime: true,
+              professional: { select: { name: true } },
+            },
+          },
+        },
         orderBy: { createdAt: "desc" },
       }),
     ]);
@@ -207,6 +230,7 @@ export default async function ContratosPage() {
 
                           {(contract.serviceProfessional ||
                             contract.serviceDate ||
+                            contract.serviceEndDate ||
                             contract.serviceTime ||
                             contract.workRegime ||
                             contract.validityDescription) && (
@@ -217,10 +241,19 @@ export default async function ContratosPage() {
                                 </span>
                               )}
                               {(contract.serviceDate ||
+                                contract.serviceEndDate ||
                                 contract.serviceTime) && (
                                 <span>
-                                  Atendimento:{" "}
-                                  {[contract.serviceDate, contract.serviceTime]
+                                  {contract.serviceEndDate
+                                    ? "Período: "
+                                    : "Atendimento: "}
+                                  {[
+                                    formatServicePeriod(
+                                      contract.serviceDate,
+                                      contract.serviceEndDate,
+                                    ),
+                                    contract.serviceTime,
+                                  ]
                                     .filter(Boolean)
                                     .join(" · ")}
                                 </span>

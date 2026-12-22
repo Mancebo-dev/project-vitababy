@@ -167,12 +167,16 @@ export default async function ContratoPage({
       viewData.serviceDetails = "";
     }
 
-    // Service Date, Time & Professional (prioritizing contract fields, then booking fallback)
+    // Service Date, End Date, Time & Professional (prioritizing contract fields, then booking fallback)
     if (contract.serviceDate) {
       viewData.serviceDate = contract.serviceDate;
     } else if (contract.booking?.scheduleSlot?.date) {
       const d = new Date(contract.booking.scheduleSlot.date);
       viewData.serviceDate = d.toLocaleDateString("pt-BR");
+    }
+
+    if (contract.serviceEndDate) {
+      viewData.serviceEndDate = contract.serviceEndDate;
     }
 
     if (contract.serviceTime) {

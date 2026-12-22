@@ -4,6 +4,11 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { auth } from "@/infrastructure/auth/auth";
 import { prisma } from "@/infrastructure/db/prisma";
+import {
+  formatContractDateDisplay,
+  formatServicePeriod,
+  isValidContractDateRange,
+} from "@/utils/contract-dates";
 
 async function requireAdminSession() {
   const headersList = await headers();
@@ -84,15 +89,7 @@ export async function getPendingBookings() {
 }
 
 function formatDateDisplay(rawDate?: string | null): string {
-  if (!rawDate) return "";
-  const trimmed = rawDate.trim();
-  if (!trimmed) return "";
-  // If YYYY-MM-DD, format as DD/MM/YYYY
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const [y, m, d] = trimmed.split("-");
-    return `${d}/${m}/${y}`;
-  }
-  return trimmed;
+  return formatContractDateDisplay(rawDate);
 }
 
 function formatCurrencyBRL(val: number): string {
@@ -116,6 +113,7 @@ function interpolateContractVariables(
     validityDescription?: string | null;
     workRegime?: string | null;
     serviceDate?: string | null;
+    serviceEndDate?: string | null;
     serviceTime?: string | null;
     serviceProfessional?: string | null;
   },
@@ -133,6 +131,8 @@ function interpolateContractVariables(
   const clausulaObjeto = `O presente instrumento tem por objeto a prestação de serviços de assessoria materno-infantil pela VITA BABY ASSESSORIA, conforme o plano descrito neste documento. Sendo em ${regimeForClause}, em horários previamente acordados entre ambas as partes, tendo como validade o presente contrato por ${validityForClause}.`;
 
   const resolvedDate = formatDateDisplay(params.serviceDate);
+  const resolvedEndDate = formatDateDisplay(params.serviceEndDate);
+  const resolvedPeriod = formatServicePeriod(resolvedDate, resolvedEndDate);
   const resolvedTime = params.serviceTime?.trim() || "";
   const resolvedProf = params.serviceProfessional?.trim() || "";
 
@@ -166,12 +166,14 @@ function interpolateContractVariables(
     .replace(/\{\{REGIME\}\}/g, regimeForClause)
     .replace(/\{\{CLAUSULA_OBJETO\}\}/g, clausulaObjeto)
     .replace(/\{\{NOME_ASSESSORA\}\}/g, resolvedProf || "Equipe Vita Baby")
-    .replace(/\{\{ESCALA\}\}/g, cleanRegime || "Conforme escala acordada");
+    .replace(/\{\{ESCALA\}\}/g, cleanRegime || "Conforme escala acordada")
+    .replace(/\{\{DATA_INICIO\}\}/g, resolvedDate || "A definir")
+    .replace(/\{\{DATA_FIM\}\}/g, resolvedEndDate || "");
 
-  if (resolvedDate) {
+  if (resolvedPeriod) {
     contentWithVars = contentWithVars.replace(
       /\{\{DATA_AGENDAMENTO\}\}/g,
-      resolvedTime ? `${resolvedDate} (${resolvedTime})` : resolvedDate,
+      resolvedTime ? `${resolvedPeriod} (${resolvedTime})` : resolvedPeriod,
     );
   } else {
     contentWithVars = contentWithVars.replace(
@@ -238,6 +240,7 @@ export async function createContract(data: {
   serviceName?: string | null;
   serviceDetails?: string | null;
   serviceDate?: string | null;
+  serviceEndDate?: string | null;
   serviceTime?: string | null;
   serviceProfessional?: string | null;
   scale?: string | null;
@@ -312,8 +315,15 @@ export async function createContract(data: {
   const cleanRegime = data.workRegime?.trim() || data.scale?.trim() || null;
 
   let resolvedDate = formatDateDisplay(data.serviceDate);
+  const resolvedEndDate = formatDateDisplay(data.serviceEndDate);
   let resolvedTime = data.serviceTime?.trim() || "";
   let resolvedProf = data.serviceProfessional?.trim() || "";
+
+  if (!isValidContractDateRange(resolvedDate, resolvedEndDate)) {
+    throw new Error(
+      "A data final deve ser igual ou posterior à data de início.",
+    );
+  }
 
   if (booking?.scheduleSlot) {
     if (!resolvedDate) {
@@ -368,6 +378,7 @@ export async function createContract(data: {
     validityDescription: cleanValidity,
     workRegime: cleanRegime,
     serviceDate: resolvedDate,
+    serviceEndDate: resolvedEndDate,
     serviceTime: resolvedTime,
     serviceProfessional: resolvedProf,
   });
@@ -395,6 +406,7 @@ export async function createContract(data: {
       serviceName: finalServiceName,
       serviceDetails: data.serviceDetails?.trim() || null,
       serviceDate: resolvedDate || null,
+      serviceEndDate: resolvedEndDate || null,
       serviceTime: resolvedTime || null,
       serviceProfessional: resolvedProf || null,
       totalValue: finalTotalValue,
@@ -439,6 +451,7 @@ export async function updateContract(
     serviceName?: string | null;
     serviceDetails?: string | null;
     serviceDate?: string | null;
+    serviceEndDate?: string | null;
     serviceTime?: string | null;
     serviceProfessional?: string | null;
     scale?: string | null;
@@ -518,6 +531,17 @@ export async function updateContract(
       ? formatDateDisplay(data.serviceDate) || null
       : existing.serviceDate;
 
+  const nextServiceEndDate =
+    data.serviceEndDate !== undefined
+      ? formatDateDisplay(data.serviceEndDate) || null
+      : existing.serviceEndDate;
+
+  if (!isValidContractDateRange(nextServiceDate, nextServiceEndDate)) {
+    throw new Error(
+      "A data final deve ser igual ou posterior à data de início.",
+    );
+  }
+
   const nextServiceTime =
     data.serviceTime !== undefined
       ? data.serviceTime?.trim() || null
@@ -592,6 +616,7 @@ export async function updateContract(
       validityDescription: nextValidityDescription,
       workRegime: nextWorkRegime,
       serviceDate: nextServiceDate,
+      serviceEndDate: nextServiceEndDate,
       serviceTime: nextServiceTime,
       serviceProfessional: nextServiceProfessional,
     });
@@ -632,6 +657,7 @@ export async function updateContract(
       serviceName: nextServiceName,
       serviceDetails: nextServiceDetails,
       serviceDate: nextServiceDate,
+      serviceEndDate: nextServiceEndDate,
       serviceTime: nextServiceTime,
       serviceProfessional: nextServiceProfessional,
       totalValue: nextTotalValue,

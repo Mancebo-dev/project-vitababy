@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { formatServicePeriod } from "@/utils/contract-dates";
 import type { getContracts } from "../actions";
 
 type ContractItem = Awaited<ReturnType<typeof getContracts>>[number];
@@ -226,6 +227,16 @@ export function ExportContractsModal({
         .filter(Boolean)
         .join(" + ") ||
       "";
+    const servicePeriod = formatServicePeriod(
+      contract.serviceDate,
+      contract.serviceEndDate,
+    );
+    const periodAndTime = [servicePeriod, contract.serviceTime]
+      .filter(Boolean)
+      .join(" · ");
+    const combinedDetails = [periodAndTime, serviceDetails]
+      .filter(Boolean)
+      .join("\n");
 
     const hasService = Boolean(
       serviceName && !serviceName.startsWith("[") && serviceName.trim() !== "",
@@ -237,7 +248,7 @@ export function ExportContractsModal({
         margin: { left: margin, right: margin },
         head: [["OBJETO DO CONTRATO", "DETALHES / ESPECIFICAÇÃO", "VALOR"]],
         body: [
-          [serviceName, serviceDetails || "-", formatBRL(contract.totalValue)],
+          [serviceName, combinedDetails || "-", formatBRL(contract.totalValue)],
         ],
         headStyles: {
           fillColor: [70, 75, 85],

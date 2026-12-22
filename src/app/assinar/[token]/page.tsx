@@ -213,12 +213,16 @@ export default async function AssinarContratoPage({
     viewData.serviceDetails = "Assessoria e Cuidados Materno-Infantil (Escala)";
   }
 
-  // Service Date, Time & Professional
+  // Service Date, End Date, Time & Professional
   if (contract.serviceDate) {
     viewData.serviceDate = contract.serviceDate;
   } else if (contract.booking?.scheduleSlot?.date) {
     const d = new Date(contract.booking.scheduleSlot.date);
     viewData.serviceDate = d.toLocaleDateString("pt-BR");
+  }
+
+  if (contract.serviceEndDate) {
+    viewData.serviceEndDate = contract.serviceEndDate;
   }
 
   if (contract.serviceTime) {

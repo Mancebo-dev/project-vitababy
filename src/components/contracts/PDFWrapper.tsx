@@ -14,6 +14,7 @@ import {
   signContractByProfAction,
   signContractWithTokenAction,
 } from "@/app/contrato/actions";
+import { formatServicePeriod } from "@/utils/contract-dates";
 import { buildWhatsAppLink } from "@/utils/whatsapp";
 
 export type ContractData = {
@@ -29,6 +30,7 @@ export type ContractData = {
   serviceName: string;
   serviceDetails?: string;
   serviceDate?: string;
+  serviceEndDate?: string;
   serviceTime?: string;
   serviceProfessional?: string;
   serviceValue?: string;
@@ -71,6 +73,11 @@ export function PDFWrapper({ data }: { data: ContractData }) {
   };
 
   const cleanServiceDate = cleanField(data.serviceDate);
+  const cleanServiceEndDate = cleanField(data.serviceEndDate);
+  const servicePeriodDisplay = formatServicePeriod(
+    cleanServiceDate,
+    cleanServiceEndDate,
+  );
   const cleanServiceTime = cleanField(data.serviceTime);
   const cleanServiceProfessional = cleanField(data.serviceProfessional);
   const cleanServiceDetails = cleanField(data.serviceDetails);
@@ -410,9 +417,11 @@ export function PDFWrapper({ data }: { data: ContractData }) {
                         <th className="font-semibold px-4 py-3 w-1/3">
                           Serviço
                         </th>
-                        {(cleanServiceDate || cleanServiceTime) && (
+                        {(servicePeriodDisplay || cleanServiceTime) && (
                           <th className="font-semibold px-4 py-3">
-                            Data e Horário
+                            {cleanServiceEndDate
+                              ? "Período e Horário"
+                              : "Data e Horário"}
                           </th>
                         )}
                         {cleanServiceDetails && (
@@ -438,10 +447,10 @@ export function PDFWrapper({ data }: { data: ContractData }) {
                           )}
                         </td>
 
-                        {(cleanServiceDate || cleanServiceTime) && (
+                        {(servicePeriodDisplay || cleanServiceTime) && (
                           <td className="px-4 py-4 align-top">
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#fcfaf7] border border-[#f0ebe1] rounded-md text-[11px] font-medium">
-                              {cleanServiceDate}
+                            <div className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 bg-[#fcfaf7] border border-[#f0ebe1] rounded-md text-[11px] font-medium">
+                              {servicePeriodDisplay}
                               {cleanServiceTime && (
                                 <span className="text-[#ae4d30]">
                                   {cleanServiceTime}

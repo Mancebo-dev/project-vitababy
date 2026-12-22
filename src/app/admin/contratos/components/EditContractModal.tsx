@@ -33,7 +33,20 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { RichEditor } from "@/components/ui/rich-editor";
+import { isValidContractDateRange } from "@/utils/contract-dates";
 import { updateContract } from "../actions";
+
+type ScheduleShiftPreview = {
+  date: Date | string;
+  startTime?: string | null;
+  endTime?: string | null;
+  professional?: { name: string } | null;
+};
+
+type ScheduleWithClient = ClientSchedule & {
+  client: Client;
+  shifts?: ScheduleShiftPreview[];
+};
 
 type BookingWithDetails = Booking & {
   client?: Client | null;
@@ -48,26 +61,35 @@ type ContractWithRelations = Contract & {
   schedule?: (ClientSchedule & { client?: Client | null }) | null;
 };
 
-const editSchema = z.object({
-  clientId: z.string().min(1, "Selecione um cliente"),
-  bookingId: z.string().optional(),
-  scheduleId: z.string().optional(),
-  templateId: z.string().optional(),
-  customContent: z.string().optional(),
-  serviceName: z.string().optional(),
-  serviceDetails: z.string().optional(),
-  serviceDate: z.string().optional(),
-  serviceTime: z.string().optional(),
-  serviceProfessional: z.string().optional(),
-  scale: z.string().optional(),
-  extraNotes: z.string().optional(),
-  addImageClause: z.boolean().optional(),
-  totalValue: z.string().optional(),
-  monthlyValue: z.string().optional(),
-  dailyValue: z.string().optional(),
-  validityDescription: z.string().optional(),
-  workRegime: z.string().optional(),
-});
+const editSchema = z
+  .object({
+    clientId: z.string().min(1, "Selecione um cliente"),
+    bookingId: z.string().optional(),
+    scheduleId: z.string().optional(),
+    templateId: z.string().optional(),
+    customContent: z.string().optional(),
+    serviceName: z.string().optional(),
+    serviceDetails: z.string().optional(),
+    serviceDate: z.string().optional(),
+    serviceEndDate: z.string().optional(),
+    serviceTime: z.string().optional(),
+    serviceProfessional: z.string().optional(),
+    scale: z.string().optional(),
+    extraNotes: z.string().optional(),
+    addImageClause: z.boolean().optional(),
+    totalValue: z.string().optional(),
+    monthlyValue: z.string().optional(),
+    dailyValue: z.string().optional(),
+    validityDescription: z.string().optional(),
+    workRegime: z.string().optional(),
+  })
+  .refine(
+    (data) => isValidContractDateRange(data.serviceDate, data.serviceEndDate),
+    {
+      message: "A data final deve ser igual ou posterior à data de início.",
+      path: ["serviceEndDate"],
+    },
+  );
 
 type EditFormData = z.infer<typeof editSchema>;
 
@@ -136,7 +158,7 @@ export function EditContractModal({
   professionals?: Professional[];
   templates?: ContractTemplate[];
   pendingBookings?: BookingWithDetails[];
-  clientSchedules?: (ClientSchedule & { client: Client })[];
+  clientSchedules?: ScheduleWithClient[];
   defaultDate?: string;
   defaultTime?: string;
   defaultProfessional?: string;
@@ -174,6 +196,7 @@ export function EditContractModal({
       serviceName: defaultSvcName,
       serviceDetails: contract.serviceDetails || "",
       serviceDate: toInputDateValue(contract.serviceDate || defaultDate),
+      serviceEndDate: toInputDateValue(contract.serviceEndDate),
       serviceTime: contract.serviceTime || defaultTime || "",
       serviceProfessional: initialProf,
       scale: "",
@@ -221,6 +244,7 @@ export function EditContractModal({
   }, [open, buildInitialValues, form, professionals]);
 
   const selectedClientId = form.watch("clientId");
+  const watchedServiceDate = form.watch("serviceDate");
 
   const availableBookings = useMemo(() => {
     const list = [...pendingBookings];
@@ -307,6 +331,37 @@ export function EditContractModal({
     if (!form.getValues("serviceName")) {
       form.setValue("serviceName", sched.title || `Escala ${sched.month}`);
     }
+
+    if (sched.shifts && sched.shifts.length > 0) {
+      const sortedShifts = [...sched.shifts].sort(
+        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+      );
+      const firstShift = sortedShifts[0];
+      const lastShift = sortedShifts[sortedShifts.length - 1];
+      const startStr = toInputDateValue(firstShift.date);
+      const endStr = toInputDateValue(lastShift.date);
+
+      if (startStr) {
+        form.setValue("serviceDate", startStr);
+      }
+      if (endStr && endStr !== startStr) {
+        form.setValue("serviceEndDate", endStr);
+      }
+      if (firstShift.startTime && !form.getValues("serviceTime")) {
+        form.setValue(
+          "serviceTime",
+          firstShift.endTime
+            ? `${firstShift.startTime} às ${firstShift.endTime}`
+            : firstShift.startTime,
+        );
+      }
+      if (
+        firstShift.professional?.name &&
+        !form.getValues("serviceProfessional")
+      ) {
+        form.setValue("serviceProfessional", firstShift.professional.name);
+      }
+    }
   };
 
   const handleOpenTextEditor = () => {
@@ -341,6 +396,7 @@ export function EditContractModal({
         serviceName: data.serviceName?.trim() || null,
         serviceDetails: data.serviceDetails?.trim() || null,
         serviceDate: data.serviceDate?.trim() || null,
+        serviceEndDate: data.serviceEndDate?.trim() || null,
         serviceTime: data.serviceTime?.trim() || null,
         serviceProfessional: data.serviceProfessional?.trim() || null,
         scale: data.scale?.trim() || null,
@@ -668,13 +724,13 @@ export function EditContractModal({
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <FormField
                       control={form.control}
                       name="serviceDate"
                       render={({ field }) => (
                         <FormItem className="min-w-0">
-                          <FormLabel>Data do Atendimento</FormLabel>
+                          <FormLabel>Data de Início</FormLabel>
                           <FormControl>
                             <input
                               type="date"
@@ -687,6 +743,38 @@ export function EditContractModal({
                       )}
                     />
 
+                    <FormField
+                      control={form.control}
+                      name="serviceEndDate"
+                      render={({ field }) => (
+                        <FormItem className="min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <FormLabel>Data Final (Opcional)</FormLabel>
+                            {field.value && (
+                              <button
+                                type="button"
+                                onClick={() => field.onChange("")}
+                                className="text-[11px] text-slate-500 hover:text-red-600 hover:underline font-medium"
+                              >
+                                Limpar
+                              </button>
+                            )}
+                          </div>
+                          <FormControl>
+                            <input
+                              type="date"
+                              min={watchedServiceDate || undefined}
+                              className="flex h-10 w-full min-w-0 max-w-full appearance-none rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-date-and-time-value]:text-left"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <FormField
                       control={form.control}
                       name="serviceTime"
