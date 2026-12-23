@@ -307,7 +307,7 @@ export default async function ContratosPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 w-full lg:w-auto">
+                      <div className="flex flex-wrap items-center gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 w-full lg:w-auto">
                         {contract.signedByClient && whatsappUrl && (
                           <a
                             href={whatsappUrl}
@@ -391,12 +391,12 @@ export default async function ContratosPage() {
                     key={template.id}
                     className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between hover:bg-slate-50/50 transition-colors gap-3"
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 bg-primary/10 text-primary flex items-center justify-center rounded-lg shrink-0">
                         <FileText className="w-5 h-5" />
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-slate-900">
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-slate-900 break-words">
                           {template.title}
                         </h3>
                         <p className="text-xs text-slate-500 mt-1">
@@ -404,7 +404,7 @@ export default async function ContratosPage() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 w-full sm:w-auto justify-end">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 w-full sm:w-auto justify-end shrink-0">
                       <PDFPreviewModal
                         contractId={template.id}
                         title={template.title}

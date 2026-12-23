@@ -78,7 +78,7 @@ export function ClientFilesTab({
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
         <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
           <Upload className="w-5 h-5 text-slate-400" />
           Exames e Arquivos
@@ -87,7 +87,7 @@ export function ClientFilesTab({
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger
             render={
-              <Button className="bg-[#af4d30] hover:bg-[#af4d30]/90 text-white rounded-full h-9 px-4 shadow-sm" />
+              <Button className="bg-[#af4d30] hover:bg-[#af4d30]/90 text-white rounded-full min-h-[40px] px-4 shadow-sm w-full sm:w-auto" />
             }
           >
             <Plus className="w-4 h-4 mr-2" />
@@ -188,7 +188,7 @@ export function ClientFilesTab({
                     </span>
                   </p>
                   {file.description && (
-                    <p className="text-sm text-slate-700 mt-2 line-clamp-2">
+                    <p className="text-sm text-slate-700 mt-2 line-clamp-2 break-words">
                       {file.description}
                     </p>
                   )}

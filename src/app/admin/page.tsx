@@ -194,8 +194,8 @@ export default async function AdminHomePage() {
               </div>
             ) : (
               <>
-                {/* Mobile View: Cards */}
-                <div className="sm:hidden divide-y divide-slate-100">
+                {/* Mobile & Portrait Tablet View: Cards */}
+                <div className="md:hidden divide-y divide-slate-100">
                   {latestClients.map((client) => (
                     <Link
                       key={client.id}
@@ -222,7 +222,7 @@ export default async function AdminHomePage() {
                 </div>
 
                 {/* Desktop View: Table */}
-                <div className="hidden sm:block overflow-x-auto">
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-sm text-left">
                     <thead className="bg-slate-50/70 text-slate-500 font-medium border-b border-slate-100">
                       <tr>
@@ -363,7 +363,7 @@ export default async function AdminHomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5">
               <Link
                 href="/admin/agenda"
                 className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-[#ae4d30]/40 hover:bg-[#fbf9f5] text-slate-700 hover:text-[#411f03] transition-colors min-h-[48px] text-xs sm:text-sm font-medium"

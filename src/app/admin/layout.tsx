@@ -54,11 +54,13 @@ export default async function AdminLayout({
         <main className="flex-1 min-w-0 md:ml-[76px] lg:ml-[248px] pt-20 md:pt-5 px-4 sm:px-6 lg:px-8 pb-10 transition-all duration-300">
           <div className="max-w-[1400px] mx-auto w-full min-w-0">
             {/* Global Notification Trigger Bar (Desktop & Tablet) */}
-            <div className="hidden md:flex items-center justify-end mb-4">
-              <GlobalNotificationBell
-                showLabel
-                className="px-3.5 py-2 bg-white border border-[#e4e2de] rounded-full text-slate-700 hover:bg-slate-50 hover:text-slate-900 shadow-xs"
-              />
+            <div className="hidden md:flex items-center justify-end mb-3 sticky top-3 z-30 pointer-events-none">
+              <div className="pointer-events-auto">
+                <GlobalNotificationBell
+                  showLabel
+                  className="px-3.5 py-2 bg-white/95 backdrop-blur-xs border border-[#e4e2de] rounded-full text-slate-700 hover:bg-white hover:text-slate-900 shadow-sm min-h-[40px]"
+                />
+              </div>
             </div>
             {children}
           </div>

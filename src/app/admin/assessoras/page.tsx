@@ -55,8 +55,8 @@ export default async function AssessorasPage() {
           </div>
         ) : (
           <>
-            {/* Mobile View: Cards */}
-            <div className="sm:hidden divide-y divide-slate-100">
+            {/* Mobile & Tablet View: Cards */}
+            <div className="lg:hidden divide-y divide-slate-100">
               {professionals.map((prof) => {
                 const specialtiesList = prof.specialties
                   ? prof.specialties
@@ -162,7 +162,7 @@ export default async function AssessorasPage() {
             </div>
 
             {/* Desktop View: Table */}
-            <div className="hidden sm:block overflow-x-auto">
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
                   <tr>

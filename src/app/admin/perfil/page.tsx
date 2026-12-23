@@ -35,10 +35,10 @@ export default async function AdminPerfilPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-slate-900">
           Meu Perfil
         </h1>
-        <p className="text-slate-500 mt-2">
+        <p className="text-slate-500 mt-1 text-sm sm:text-base">
           Gerencie sua foto, especialidades clínicas, informações de contato e
           segurança de acesso.
         </p>

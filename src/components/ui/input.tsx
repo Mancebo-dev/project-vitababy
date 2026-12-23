@@ -4,7 +4,10 @@ import type * as React from "react";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   const isDateOrTimeInput =
-    type === "date" || type === "time" || type === "month";
+    type === "date" ||
+    type === "time" ||
+    type === "month" ||
+    type === "datetime-local";
 
   return (
     <InputPrimitive

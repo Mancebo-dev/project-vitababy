@@ -184,7 +184,7 @@ export function ShareAgendaWhatsAppModal({
           {/* Period picker */}
           <div className="space-y-1.5">
             <Label>Período</Label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {(
                 [
                   { id: "today", label: "Hoje" },

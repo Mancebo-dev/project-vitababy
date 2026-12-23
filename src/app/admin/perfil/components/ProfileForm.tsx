@@ -227,7 +227,7 @@ export function ProfileForm({ user, professional }: ProfileFormProps) {
       )}
 
       {/* Cartão de Foto e Identidade */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center sm:items-start gap-6">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
         <div className="relative w-24 h-24 rounded-full overflow-hidden border-4 border-white shadow-md bg-slate-100 flex-shrink-0 flex items-center justify-center">
           {avatarUrl ? (
             <Image
@@ -299,7 +299,7 @@ export function ProfileForm({ user, professional }: ProfileFormProps) {
 
       {/* Formulário Principal: Dados Pessoais e Atuação */}
       <form onSubmit={handleSubmitProfile} className="space-y-6">
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-6">
+        <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-6">
           <div className="border-b border-slate-100 pb-4">
             <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <UserIcon className="w-5 h-5 text-primary" />
@@ -348,7 +348,7 @@ export function ProfileForm({ user, professional }: ProfileFormProps) {
         </div>
 
         {/* Informações Profissionais e Especialidades */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-6">
+        <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-6">
           <div className="border-b border-slate-100 pb-4">
             <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <Shield className="w-5 h-5 text-primary" />
@@ -440,7 +440,7 @@ export function ProfileForm({ user, professional }: ProfileFormProps) {
               </div>
             )}
 
-            <div className="flex gap-2 pt-1 max-w-sm">
+            <div className="flex flex-col sm:flex-row gap-2 pt-1 max-w-sm">
               <Input
                 placeholder="Outra especialidade..."
                 value={customSpecialty}
@@ -451,14 +451,14 @@ export function ProfileForm({ user, professional }: ProfileFormProps) {
                     addCustomSpecialty();
                   }
                 }}
-                className="h-8 text-xs"
+                className="h-10 text-base md:text-sm"
               />
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={addCustomSpecialty}
-                className="h-8 px-2.5 text-xs text-slate-700"
+                className="h-10 px-3 text-xs text-slate-700 w-full sm:w-auto shrink-0"
               >
                 <Plus className="w-3.5 h-3.5 mr-1" />
                 Adicionar
@@ -474,7 +474,7 @@ export function ProfileForm({ user, professional }: ProfileFormProps) {
             <textarea
               id="input-bio"
               rows={3}
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               placeholder="Descreva sua trajetória, filosofia de atendimento humanizado e diferenciais clínicos..."
               value={bio}
               onChange={(e) => setBio(e.target.value)}
@@ -507,15 +507,16 @@ export function ProfileForm({ user, professional }: ProfileFormProps) {
           {/* Cor na Agenda */}
           <div className="space-y-2">
             <Label>Cor de Identificação na Agenda</Label>
-            <div className="grid grid-cols-10 gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-lg">
+            <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 p-3 bg-slate-50 border border-slate-200 rounded-lg">
               {COLOR_PALETTE.map((c) => (
                 <button
                   key={c}
                   type="button"
+                  aria-label={`Selecionar cor ${c}`}
                   onClick={() => setColor(c)}
-                  className={`w-6 h-6 rounded-full border-2 transition-all mx-auto ${
+                  className={`w-8 h-8 rounded-full border-2 transition-all mx-auto cursor-pointer ${
                     color === c
-                      ? "border-slate-900 scale-125 shadow-sm"
+                      ? "border-slate-900 scale-115 shadow-sm"
                       : "border-transparent hover:scale-110"
                   }`}
                   style={{ backgroundColor: c }}
@@ -529,7 +530,7 @@ export function ProfileForm({ user, professional }: ProfileFormProps) {
         <div className="flex justify-end">
           <Button
             type="submit"
-            className="bg-primary text-white hover:bg-primary/90 min-w-[140px]"
+            className="bg-primary text-white hover:bg-primary/90 w-full sm:w-auto min-w-[160px] min-h-[44px]"
             disabled={loading}
           >
             {loading ? "Salvando..." : "Salvar Alterações"}
@@ -538,7 +539,7 @@ export function ProfileForm({ user, professional }: ProfileFormProps) {
       </form>
 
       {/* Cartão de Segurança: Alterar Senha */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-6">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-6">
         <div className="border-b border-slate-100 pb-4">
           <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <KeyRound className="w-5 h-5 text-primary" />

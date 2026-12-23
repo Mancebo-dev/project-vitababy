@@ -127,7 +127,7 @@ export default async function FinanceiroPage(props: Props) {
           />
           <TransactionModal
             trigger={
-              <Button className="bg-[#af4d30] hover:bg-[#af4d30]/90 text-white gap-2 rounded-full min-h-[40px] px-5">
+              <Button className="bg-[#af4d30] hover:bg-[#af4d30]/90 text-white gap-2 rounded-full min-h-[40px] px-5 flex-1 sm:flex-initial">
                 <Plus className="w-4 h-4" />
                 Nova Movimentação
               </Button>
@@ -275,8 +275,8 @@ export default async function FinanceiroPage(props: Props) {
             </div>
           ) : (
             <>
-              {/* Mobile View: Cards */}
-              <div className="sm:hidden divide-y divide-slate-100">
+              {/* Mobile & Tablet View: Cards */}
+              <div className="lg:hidden divide-y divide-slate-100">
                 {transactions.map((transaction) => (
                   <div key={transaction.id} className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-3">
@@ -326,7 +326,7 @@ export default async function FinanceiroPage(props: Props) {
               </div>
 
               {/* Desktop View: Table */}
-              <div className="hidden sm:block overflow-x-auto">
+              <div className="hidden lg:block overflow-x-auto">
                 <table className="w-full text-sm text-left">
                   <thead className="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
                     <tr>

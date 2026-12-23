@@ -336,6 +336,14 @@ export function Planner({
             items={initialItems}
             onSelectEvent={handleSelectEvent}
             onSelectDay={handleSelectDay}
+            onQuickCreateDay={(day) => {
+              setSelectedEvent(null);
+              setDraftStartDate(day);
+              setDraftEndDate(null);
+              setRangeStart(null);
+              setHoverDate(null);
+              setModalOpen(true);
+            }}
             rangeStart={rangeStart}
             hoverDate={hoverDate}
             onHoverDate={setHoverDate}

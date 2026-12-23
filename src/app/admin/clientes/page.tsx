@@ -54,8 +54,8 @@ export default async function ClientesPage() {
           </div>
         ) : (
           <div>
-            {/* Mobile View: Cards */}
-            <div className="divide-y divide-slate-100 sm:hidden">
+            {/* Mobile & Portrait Tablet View: Cards */}
+            <div className="divide-y divide-slate-100 md:hidden">
               {clients.map((client) => (
                 <div key={client.id} className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
@@ -115,7 +115,7 @@ export default async function ClientesPage() {
             </div>
 
             {/* Desktop View: Table */}
-            <div className="hidden sm:block overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
                   <tr>

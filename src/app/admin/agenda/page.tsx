@@ -353,7 +353,7 @@ export default async function AgendaPage({
 
         {/* 1. Calendário Geral */}
         <TabsContent value="planner" className="outline-none">
-          <div className="min-h-[600px] sm:h-[740px] lg:h-[780px] bg-white rounded-xl border border-slate-200 p-2 sm:p-4 shadow-xs flex flex-col">
+          <div className="h-auto sm:h-[740px] lg:h-[780px] bg-white rounded-xl border border-slate-200 p-2 sm:p-4 shadow-xs flex flex-col">
             <Planner
               initialItems={allEvents}
               professionals={activeProfessionals}
@@ -415,8 +415,8 @@ export default async function AgendaPage({
               </div>
             ) : (
               <div>
-                {/* Mobile View: Cards */}
-                <div className="divide-y divide-slate-100 sm:hidden">
+                {/* Mobile & Tablet View: Cards */}
+                <div className="divide-y divide-slate-100 lg:hidden">
                   {bookings.map((booking) => (
                     <div key={booking.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -480,7 +480,7 @@ export default async function AgendaPage({
                 </div>
 
                 {/* Desktop View: Table */}
-                <div className="hidden sm:block overflow-x-auto">
+                <div className="hidden lg:block overflow-x-auto">
                   <table className="w-full text-sm text-left">
                     <thead className="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
                       <tr>

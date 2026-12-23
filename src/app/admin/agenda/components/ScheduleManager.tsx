@@ -357,7 +357,7 @@ export function ScheduleManager({
         {/* Scrollable Area */}
         <div className="flex-1 overflow-auto custom-scrollbar relative flex">
           {/* Coluna fixa à esquerda (Horários) */}
-          <div className="w-[80px] shrink-0 sticky left-0 z-30 bg-slate-50/90 backdrop-blur-sm border-r border-slate-100 flex flex-col">
+          <div className="w-[54px] sm:w-[68px] shrink-0 sticky left-0 z-30 bg-slate-50/95 backdrop-blur-sm border-r border-slate-100 flex flex-col">
             {/* Header spacer */}
             <div className="h-[60px] sticky top-0 z-40 bg-slate-50 border-b border-slate-200 shrink-0" />
 
@@ -453,10 +453,10 @@ export function ScheduleManager({
                             backgroundColor: slot.isBooked
                               ? "#fffbeb"
                               : `${prof?.color || "#ae4d30"}15`,
-                            borderLeft: `4px solid ${slot.isBooked ? "#f59e0b" : prof?.color || "#ae4d30"}`,
                             border: slot.isBooked
                               ? "1px solid #fef3c7"
                               : `1px solid ${prof?.color || "#ae4d30"}30`,
+                            borderLeft: `4px solid ${slot.isBooked ? "#f59e0b" : prof?.color || "#ae4d30"}`,
                           }}
                         >
                           <div className="flex justify-between items-start">

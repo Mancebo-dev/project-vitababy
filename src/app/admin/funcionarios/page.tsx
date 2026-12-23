@@ -139,11 +139,11 @@ export default async function FuncionariosPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <div className="grid grid-cols-1 min-[420px]:flex min-[420px]:flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <EmployeeContractModal employees={employees} templates={templates} />
           <EmployeeModal
             trigger={
-              <Button className="bg-slate-900 hover:bg-slate-800 text-white gap-2 min-h-[44px] px-4 shadow-xs cursor-pointer">
+              <Button className="bg-slate-900 hover:bg-slate-800 text-white gap-2 min-h-[44px] px-4 shadow-xs cursor-pointer w-full min-[420px]:w-auto">
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>Novo Funcionário</span>
               </Button>
@@ -229,8 +229,8 @@ export default async function FuncionariosPage() {
               </div>
             ) : (
               <>
-                {/* Mobile View */}
-                <div className="sm:hidden divide-y divide-slate-100">
+                {/* Mobile & Tablet View */}
+                <div className="lg:hidden divide-y divide-slate-100">
                   {employees.map((emp) => (
                     <div key={emp.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -335,7 +335,7 @@ export default async function FuncionariosPage() {
                 </div>
 
                 {/* Desktop View */}
-                <div className="hidden sm:block overflow-x-auto">
+                <div className="hidden lg:block overflow-x-auto">
                   <table className="w-full text-sm text-left">
                     <thead className="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
                       <tr>
