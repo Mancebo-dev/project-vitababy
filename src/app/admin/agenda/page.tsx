@@ -12,10 +12,12 @@ import {
   XCircle,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   getGoogleOAuthRedirectUri,
   isGoogleCalendarConfigured,
+  resolveOriginFromHeaders,
 } from "@/domain/services/GoogleCalendarService";
 import { prisma } from "@/infrastructure/db/prisma";
 import type { CalendarExportEvent } from "@/utils/calendar-links";
@@ -594,7 +596,9 @@ export default async function AgendaPage({
           <GoogleCalendarPanel
             isConfigured={isGoogleCalendarConfigured()}
             initialIntegration={gcalIntegrationDTO}
-            callbackUri={getGoogleOAuthRedirectUri()}
+            callbackUri={getGoogleOAuthRedirectUri(
+              resolveOriginFromHeaders(await headers()),
+            )}
             exportEvents={exportEvents}
             oauthNotice={gcal || null}
           />

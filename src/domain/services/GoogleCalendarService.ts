@@ -90,14 +90,87 @@ export function getAppBaseUrl(): string {
   return raw.replace(/\/+$/, "");
 }
 
-export function getGoogleOAuthRedirectUri(): string {
-  return `${getAppBaseUrl()}/api/integrations/google-calendar/callback`;
+function isAllowedOriginHost(hostname: string): boolean {
+  const normalized = hostname.toLowerCase();
+  let envHostname = "";
+  try {
+    envHostname = new URL(getAppBaseUrl()).hostname.toLowerCase();
+  } catch {
+    envHostname = "";
+  }
+
+  return (
+    normalized === "vitababy.com.br" ||
+    normalized === "www.vitababy.com.br" ||
+    normalized === "localhost" ||
+    normalized === "127.0.0.1" ||
+    normalized.endsWith(".vercel.app") ||
+    (Boolean(envHostname) && normalized === envHostname)
+  );
 }
 
-export function buildGoogleOAuthConsentUrl(state: string): string {
+/**
+ * Resolves the real request origin (scheme + host) validated against an allowlist
+ * so OAuth redirects and cookies always match apex, www, Vercel, or localhost.
+ */
+export function resolveOriginFromHeaders(
+  headersList: { get(name: string): string | null },
+  fallbackOrigin?: string,
+): string {
+  const rawHost =
+    headersList.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    headersList.get("host")?.trim() ||
+    "";
+
+  if (rawHost) {
+    try {
+      const candidateProto = headersList
+        .get("x-forwarded-proto")
+        ?.split(",")[0]
+        ?.trim();
+      const provisional = new URL(`https://${rawHost}`);
+      const hostname = provisional.hostname.toLowerCase();
+      if (isAllowedOriginHost(hostname)) {
+        const isLocal = hostname === "localhost" || hostname === "127.0.0.1";
+        const proto =
+          candidateProto === "http" || candidateProto === "https"
+            ? candidateProto
+            : isLocal
+              ? "http"
+              : "https";
+        return `${proto}://${rawHost}`.replace(/\/+$/, "");
+      }
+    } catch {
+      // Fall through to fallbackOrigin / getAppBaseUrl
+    }
+  }
+
+  if (fallbackOrigin) {
+    try {
+      const parsed = new URL(fallbackOrigin);
+      if (isAllowedOriginHost(parsed.hostname)) {
+        return parsed.origin.replace(/\/+$/, "");
+      }
+    } catch {
+      // Fall through
+    }
+  }
+
+  return getAppBaseUrl();
+}
+
+export function getGoogleOAuthRedirectUri(originOverride?: string): string {
+  const base = (originOverride || getAppBaseUrl()).replace(/\/+$/, "");
+  return `${base}/api/integrations/google-calendar/callback`;
+}
+
+export function buildGoogleOAuthConsentUrl(
+  state: string,
+  redirectUriOverride?: string,
+): string {
   const params = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID || "",
-    redirect_uri: getGoogleOAuthRedirectUri(),
+    redirect_uri: redirectUriOverride || getGoogleOAuthRedirectUri(),
     response_type: "code",
     scope: GOOGLE_CALENDAR_SCOPES,
     access_type: "offline",
@@ -108,7 +181,10 @@ export function buildGoogleOAuthConsentUrl(state: string): string {
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;
 }
 
-export async function exchangeGoogleAuthCode(code: string): Promise<{
+export async function exchangeGoogleAuthCode(
+  code: string,
+  redirectUriOverride?: string,
+): Promise<{
   accessToken: string;
   refreshToken: string;
   expiresAt: Date;
@@ -121,7 +197,7 @@ export async function exchangeGoogleAuthCode(code: string): Promise<{
       code,
       client_id: process.env.GOOGLE_CLIENT_ID || "",
       client_secret: process.env.GOOGLE_CLIENT_SECRET || "",
-      redirect_uri: getGoogleOAuthRedirectUri(),
+      redirect_uri: redirectUriOverride || getGoogleOAuthRedirectUri(),
       grant_type: "authorization_code",
     }),
   });

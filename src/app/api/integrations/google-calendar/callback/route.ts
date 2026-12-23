@@ -2,8 +2,9 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import {
   exchangeGoogleAuthCode,
-  getAppBaseUrl,
+  getGoogleOAuthRedirectUri,
   registerGoogleWebhook,
+  resolveOriginFromHeaders,
 } from "@/domain/services/GoogleCalendarService";
 import { getAdminSessionOrNull } from "@/infrastructure/auth/require-admin";
 import { prisma } from "@/infrastructure/db/prisma";
@@ -16,7 +17,11 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const baseUrl = getAppBaseUrl();
+  const baseUrl = resolveOriginFromHeaders(
+    request.headers,
+    request.nextUrl.origin,
+  );
+  const redirectUri = getGoogleOAuthRedirectUri(baseUrl);
   const redirectError = (code: string) => {
     const res = NextResponse.redirect(
       `${baseUrl}/admin/agenda?tab=integracao&gcal=${encodeURIComponent(code)}`,
@@ -56,7 +61,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const tokens = await exchangeGoogleAuthCode(code);
+    const tokens = await exchangeGoogleAuthCode(code, redirectUri);
     const existing = await prisma.googleCalendarIntegration.findUnique({
       where: { userId: admin.user.id },
     });

@@ -43,17 +43,56 @@ jobs:
 
       - name: Execute SSH Commands on VPS
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         with:
           host: ${{ secrets.VPS_HOST }}
           port: ${{ secrets.VPS_PORT }}
           username: ${{ secrets.VPS_USERNAME }}
           password: ${{ secrets.VPS_PASSWORD }}
+          envs: GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET
           script: |
-            set -ex
+            set -e
             export PATH=$PATH:/www/server/nodejs/v24.21.0/bin
             cd /www/wwwroot/vitababy
             rm -rf .next
             tar -xzf deploy.tar.gz
+
+            # Sincroniza GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no .env da VPS (sem exibir valores no log)
+            node -e '
+              const fs = require("fs");
+              const envPath = ".env";
+              const raw = fs.existsSync(envPath) ? fs.readFileSync(envPath, "utf8") : "";
+              const lines = raw.length ? raw.split(/\r?\n/) : [];
+              const updates = {
+                GOOGLE_CLIENT_ID: (process.env.GOOGLE_CLIENT_ID || "").trim(),
+                GOOGLE_CLIENT_SECRET: (process.env.GOOGLE_CLIENT_SECRET || "").trim(),
+              };
+              const seen = new Set();
+              const out = lines.map((line) => {
+                const match = line.match(/^\s*([A-Z0-9_]+)=/);
+                if (match && Object.prototype.hasOwnProperty.call(updates, match[1]) && updates[match[1]]) {
+                  seen.add(match[1]);
+                  return `${match[1]}="${updates[match[1]].replace(/"/g, "\\\"")}"`;
+                }
+                return line;
+              });
+              for (const [k, v] of Object.entries(updates)) {
+                if (v && !seen.has(k)) {
+                  if (out.length && out[out.length - 1] !== "") out.push("");
+                  out.push(`${k}="${v.replace(/"/g, "\\\"")}"`);
+                }
+              }
+              if (updates.GOOGLE_CLIENT_ID || updates.GOOGLE_CLIENT_SECRET) {
+                fs.writeFileSync(envPath, out.join("\n").replace(/\n+$/, "") + "\n", { mode: 0o600 });
+                fs.chmodSync(envPath, 0o600);
+              }
+              console.log("Google OAuth env sync:", {
+                hasClientId: Boolean(updates.GOOGLE_CLIENT_ID),
+                hasClientSecret: Boolean(updates.GOOGLE_CLIENT_SECRET),
+              });
+            '
             
             # Instala apenas dependências de produção para economizar RAM
             npm ci --omit=dev --ignore-scripts

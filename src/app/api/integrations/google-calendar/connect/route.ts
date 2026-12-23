@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import {
   buildGoogleOAuthConsentUrl,
-  getAppBaseUrl,
+  getGoogleOAuthRedirectUri,
   isGoogleCalendarConfigured,
+  resolveOriginFromHeaders,
 } from "@/domain/services/GoogleCalendarService";
 import { getAdminSessionOrNull } from "@/infrastructure/auth/require-admin";
 import {
@@ -12,7 +13,13 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const origin = resolveOriginFromHeaders(
+    request.headers,
+    request.nextUrl.origin,
+  );
+  const redirectUri = getGoogleOAuthRedirectUri(origin);
+
   const admin = await getAdminSessionOrNull();
   if (!admin) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
@@ -20,7 +27,7 @@ export async function GET() {
 
   if (!isGoogleCalendarConfigured()) {
     return NextResponse.redirect(
-      `${getAppBaseUrl()}/admin/agenda?tab=integracao&gcal=not_configured`,
+      `${origin}/admin/agenda?tab=integracao&gcal=not_configured`,
     );
   }
 
@@ -31,12 +38,12 @@ export async function GET() {
     ts: Date.now(),
   });
 
-  const authUrl = buildGoogleOAuthConsentUrl(state);
+  const authUrl = buildGoogleOAuthConsentUrl(state, redirectUri);
   const response = NextResponse.redirect(authUrl);
   response.cookies.set("gcal_oauth_nonce", nonce, {
     httpOnly: true,
     sameSite: "lax",
-    secure: getAppBaseUrl().startsWith("https://"),
+    secure: origin.startsWith("https://"),
     maxAge: 15 * 60,
     path: "/api/integrations/google-calendar",
   });
