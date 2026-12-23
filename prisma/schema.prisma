@@ -416,16 +416,34 @@ model PublicGallery {
 }
 
 model Partner {
-  id        String   @id @default(cuid())
-  name      String
-  logoUrl   String   @db.LongText
-  link      String?  @db.Text
-  active    Boolean  @default(true)
-  order     Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String         @id @default(cuid())
+  name        String
+  logoUrl     String         @db.LongText
+  link        String?        @db.Text
+  instagram   String?        @db.Text
+  category    String?
+  description String?        @db.Text
+  ctaLabel    String?
+  active      Boolean        @default(true)
+  order       Int            @default(0)
+  images      PartnerImage[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   @@map("partner")
+}
+
+model PartnerImage {
+  id        String   @id @default(cuid())
+  partnerId String
+  partner   Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  imageUrl  String   @db.LongText
+  alt       String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([partnerId])
+  @@map("partner_image")
 }
 
 model Employee {

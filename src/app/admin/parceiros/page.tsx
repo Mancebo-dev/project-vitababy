@@ -10,7 +10,12 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminParceirosPage() {
   const partners = await prisma.partner.findMany({
-    orderBy: { order: "asc" },
+    include: {
+      images: {
+        orderBy: { order: "asc" },
+      },
+    },
+    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
   });
 
   return (
@@ -18,10 +23,11 @@ export default async function AdminParceirosPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-slate-900">
-            Parceiros e Convênios
+            Parceiros & Publicações
           </h1>
           <p className="text-slate-500 mt-1 text-sm sm:text-base">
-            Gerencie as marcas de empresas e profissionais que aparecem no site.
+            Cadastre marcas parceiras, logos, galerias com múltiplas imagens,
+            links de Instagram e conteúdo personalizado exibido no site.
           </p>
         </div>
       </div>
